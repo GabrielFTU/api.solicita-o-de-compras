@@ -1,0 +1,24 @@
+# Environment
+.env
+
+# Build
+**/bin/
+**/obj/
+
+# VS / Rider
+.vs/
+.idea/
+*.user
+*.suo
+
+# dotnet
+*.nupkg
+*.snupkg
+
+# Logs
+logs/
+*.log
+
+# OS
+.DS_Store
+Thumbs.db

@@ -1,0 +1,295 @@
+import { useEffect, useState } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
+import api from '../api/api'
+import styles from './SolicitacaoList.module.css'
+
+const STATUS_LABEL = {
+  Solicitado:          'Solicitado',
+  EmCotacao:           'Em Cotação',
+  AguardandoEntrega:   'Aguard. Entrega',
+  EntregueOk:          'Entregue OK',
+  EntregueParcia:      'Entregue Parcial',
+  EntregueNaoConforme: 'Não Conforme',
+  TotalmenteAtendido:  'Atendido',
+}
+const STATUS_CLASS = {
+  Solicitado:          'solicitado',
+  EmCotacao:           'emCotacao',
+  AguardandoEntrega:   'aguardando',
+  EntregueOk:          'entregueOk',
+  EntregueParcia:      'parcial',
+  EntregueNaoConforme: 'naoConforme',
+  TotalmenteAtendido:  'atendido',
+}
+const STATUS_DOT = {
+  solicitado:  '#3b82f6',
+  emCotacao:   '#f59e0b',
+  aguardando:  '#8b5cf6',
+  entregueOk:  '#10b981',
+  parcial:     '#f97316',
+  naoConforme: '#ef4444',
+  atendido:    '#22c55e',
+}
+
+function IconList() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/>
+      <line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/>
+      <line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/>
+    </svg>
+  )
+}
+function IconGrid() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/>
+      <rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/>
+    </svg>
+  )
+}
+function IconSearch() {
+  return (
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+    </svg>
+  )
+}
+
+function SolicitacaoCard({ s }) {
+  const cls = STATUS_CLASS[s.status] ?? 'solicitado'
+  return (
+    <Link to={`/solicitacao/${s.id}`} className={styles.card}>
+      <div className={styles.cardAccent} style={{ background: STATUS_DOT[cls] }} />
+      <div className={styles.cardBody}>
+        <div className={styles.cardTop}>
+          <span className={styles.cardNum}>{s.requestNumber}</span>
+          <span className={`${styles.badge} ${styles[cls]}`}>
+            {STATUS_LABEL[s.status] ?? s.status}
+          </span>
+        </div>
+        <h3 className={styles.cardTitle}>{s.items?.[0]?.productName ?? '—'}</h3>
+        {s.items?.length > 1 && (
+          <span className={styles.cardMoreItems}>+{s.items.length - 1} {s.items.length - 1 === 1 ? 'item' : 'itens'}</span>
+        )}
+        <p className={styles.cardAlmox}>{s.almoxarifadoName}</p>
+        <div className={styles.cardMeta}>
+          <span>{s.requesterName}</span>
+          <span className={styles.cardDot}>·</span>
+          <span>{s.items?.length ?? 0} {s.items?.length === 1 ? 'item' : 'itens'}</span>
+        </div>
+      </div>
+      <div className={styles.cardFooter}>
+        <span>{new Date(s.createdAt).toLocaleDateString('pt-BR')}</span>
+        <span className={styles.cardArrow}>Ver →</span>
+      </div>
+    </Link>
+  )
+}
+
+export default function SolicitacaoList() {
+  const location  = useLocation()
+  const navigate  = useNavigate()
+  const [solicitacoes, setSolicitacoes] = useState([])
+  const [loading, setLoading]           = useState(true)
+  const [erro, setErro]                 = useState(null)
+  const [busca, setBusca]               = useState('')
+  const [filtroStatus, setFiltroStatus] = useState([])
+  const [view, setView]   = useState(() => localStorage.getItem('fluvimar_view') || 'table')
+  const [toast, setToast] = useState(location.state?.toast ?? null)
+
+  function toggleStatus(st) {
+    setFiltroStatus(prev => prev.includes(st) ? prev.filter(s => s !== st) : [...prev, st])
+  }
+
+  useEffect(() => { document.title = 'Solicitações | Fluvimar' }, [])
+
+  useEffect(() => {
+    if (!toast) return
+    window.history.replaceState({}, '')
+    const t = setTimeout(() => setToast(null), 4500)
+    return () => clearTimeout(t)
+  }, [toast])
+
+  useEffect(() => {
+    api.get('/api/purchase-requests')
+      .then(res => setSolicitacoes(res.data))
+      .catch(() => setErro('Erro ao carregar solicitações.'))
+      .finally(() => setLoading(false))
+  }, [])
+
+  function changeView(v) {
+    setView(v)
+    localStorage.setItem('fluvimar_view', v)
+  }
+
+  const filtradas = solicitacoes.filter(s => {
+    if (filtroStatus.length > 0 && !filtroStatus.includes(s.status)) return false
+    if (!busca) return true
+    const q = busca.toLowerCase()
+    return (
+      s.requestNumber?.toLowerCase().includes(q) ||
+      s.requesterName?.toLowerCase().includes(q) ||
+      s.almoxarifadoName?.toLowerCase().includes(q) ||
+      s.items?.some(i => i.productName?.toLowerCase().includes(q))
+    )
+  })
+  const hasFilter = busca || filtroStatus.length > 0
+
+  // stats rápidas
+  const total     = solicitacoes.length
+  const abertos   = solicitacoes.filter(s => ['Solicitado','EmCotacao','AguardandoEntrega'].includes(s.status)).length
+  const atendidos = solicitacoes.filter(s => s.status === 'TotalmenteAtendido').length
+
+  return (
+    <div className={styles.container}>
+
+      {toast && <div className={styles.toast}>{toast}</div>}
+
+      {/* Cabeçalho */}
+      <div className={styles.header}>
+        <div>
+          <h1>Solicitações de Compra</h1>
+          {!loading && (
+            <p className={styles.subtitle}>
+              {total} solicitações · {abertos} em aberto · {atendidos} atendidas
+            </p>
+          )}
+        </div>
+        <Link to="/nova" className={styles.btnNova}>+ Nova Solicitação</Link>
+      </div>
+
+      {/* Toolbar */}
+      <div className={styles.toolbar}>
+        <div className={styles.searchWrap}>
+          <span className={styles.searchIcon}><IconSearch /></span>
+          <input
+            className={styles.searchInput}
+            placeholder="Buscar por produto, nº, solicitante..."
+            value={busca}
+            onChange={e => setBusca(e.target.value)}
+          />
+          {busca && (
+            <button className={styles.clearBtn} onClick={() => setBusca('')}>×</button>
+          )}
+        </div>
+        <div className={styles.viewToggle}>
+          <button
+            className={`${styles.viewBtn} ${view === 'table' ? styles.viewBtnActive : ''}`}
+            onClick={() => changeView('table')}
+            title="Visualização em lista"
+          >
+            <IconList />
+          </button>
+          <button
+            className={`${styles.viewBtn} ${view === 'grid' ? styles.viewBtnActive : ''}`}
+            onClick={() => changeView('grid')}
+            title="Visualização em cards"
+          >
+            <IconGrid />
+          </button>
+        </div>
+      </div>
+
+      {/* Filtros de status */}
+      <div className={styles.filterRow}>
+        {Object.entries(STATUS_LABEL).map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            className={`${styles.filterChip} ${filtroStatus.includes(key) ? `${styles.filterChipActive} ${styles[STATUS_CLASS[key]]}` : ''}`}
+            onClick={() => toggleStatus(key)}
+          >
+            {label}
+          </button>
+        ))}
+        {filtroStatus.length > 0 && (
+          <button type="button" className={styles.filterClear} onClick={() => setFiltroStatus([])}>
+            × limpar
+          </button>
+        )}
+      </div>
+
+      {/* Conteúdo */}
+      {loading && <p className={styles.info}>Carregando...</p>}
+      {erro    && <p className={styles.erro}>{erro}</p>}
+
+      {!loading && !erro && filtradas.length === 0 && (
+        <div className={styles.empty}>
+          <p>{hasFilter ? 'Nenhum resultado para os filtros aplicados.' : 'Nenhuma solicitação encontrada.'}</p>
+          {hasFilter
+            ? <button type="button" className={styles.emptyLink} onClick={() => { setBusca(''); setFiltroStatus([]) }}>Limpar filtros</button>
+            : <Link to="/nova" className={styles.emptyLink}>Criar primeira solicitação →</Link>
+          }
+        </div>
+      )}
+
+      {/* Tabela */}
+      {!loading && !erro && filtradas.length > 0 && view === 'table' && (
+        <div className={styles.tabelaWrap}>
+          <table className={styles.tabela}>
+            <colgroup>
+              <col style={{ width: '9%' }} />
+              <col style={{ width: '38%' }} />
+              <col style={{ width: '15%' }} />
+              <col style={{ width: '12%' }} />
+              <col style={{ width: '6%' }} />
+              <col style={{ width: '12%' }} />
+              <col style={{ width: '8%' }} />
+            </colgroup>
+            <thead>
+              <tr>
+                <th>Nº</th>
+                <th>Produto</th>
+                <th>Almoxarifado</th>
+                <th>Solicitante</th>
+                <th>Itens</th>
+                <th>Status</th>
+                <th>Data</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filtradas.map(s => {
+                const cls = STATUS_CLASS[s.status] ?? 'solicitado'
+                return (
+                  <tr
+                    key={s.id}
+                    className={styles.clickableRow}
+                    onClick={() => navigate(`/solicitacao/${s.id}`)}
+                  >
+                    <td className={styles.num}>{s.requestNumber}</td>
+                    <td>
+                      <div className={styles.productCell}>
+                        <span className={styles.productName}>{s.items?.[0]?.productName ?? '—'}</span>
+                        {s.items?.length > 1 && (
+                          <span className={styles.moreItems}>+{s.items.length - 1} {s.items.length - 1 === 1 ? 'item' : 'itens'}</span>
+                        )}
+                      </div>
+                    </td>
+                    <td className={styles.muted}>{s.almoxarifadoName}</td>
+                    <td className={styles.muted}>{s.requesterName}</td>
+                    <td className={styles.muted}>{s.items?.length ?? 0}</td>
+                    <td>
+                      <span className={`${styles.badge} ${styles[cls]}`}>
+                        {STATUS_LABEL[s.status] ?? s.status}
+                      </span>
+                    </td>
+                    <td className={styles.muted}>{new Date(s.createdAt).toLocaleDateString('pt-BR')}</td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {/* Grid de cards */}
+      {!loading && !erro && filtradas.length > 0 && view === 'grid' && (
+        <div className={styles.grid}>
+          {filtradas.map(s => <SolicitacaoCard key={s.id} s={s} />)}
+        </div>
+      )}
+
+    </div>
+  )
+}

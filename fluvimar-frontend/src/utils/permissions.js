@@ -1,0 +1,23 @@
+export const PERMS = {
+  CRIAR_SOLIC:    'criar_solicitacao',
+  EXCLUIR_SOLIC:  'excluir_solicitacao',
+  ALTERAR_STATUS: 'alterar_status',
+  EDITAR_COMPRAS: 'editar_compras',
+  GERENCIAR_USR:  'gerenciar_usuarios',
+}
+
+export const PERM_LIST = [
+  { key: 'criar_solicitacao',   label: 'Criar solicitações de compra' },
+  { key: 'excluir_solicitacao', label: 'Excluir solicitações em fase inicial' },
+  { key: 'alterar_status',      label: 'Alterar status e avançar fases' },
+  { key: 'editar_compras',      label: 'Editar dados de compra (fornecedor, nº pedido)' },
+  { key: 'gerenciar_usuarios',  label: 'Gerenciar usuários e funções' },
+]
+
+export function hasPerm(user, perm) {
+  if (!user) return false
+  if (user.role === 'Admin') return true
+  if (Array.isArray(user.permissions) && user.permissions.length > 0)
+    return user.permissions.includes(perm)
+  return false
+}

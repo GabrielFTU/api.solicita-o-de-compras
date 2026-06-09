@@ -1,0 +1,541 @@
+/* ── Página — ocupa toda a área disponível ── */
+.page {
+  background: #fff;
+  border: 1.5px solid #c8d0e4;
+  border-radius: 12px;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.07);
+  overflow: hidden;
+  width: 100%;
+}
+
+/* ── Cabeçalho ── */
+.pageHead {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1.1rem 1.75rem;
+  border-bottom: 1px solid #e2e6f0;
+  background: #e8eef8;
+}
+
+.backBtn {
+  background: none;
+  border: none;
+  color: #6b7280;
+  cursor: pointer;
+  font-size: 0.8rem;
+  font-family: inherit;
+  font-weight: 500;
+  padding: 0;
+  flex-shrink: 0;
+  transition: color 0.12s;
+}
+.backBtn:hover { color: #0a0f1e; }
+
+.pageTitleWrap {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.pageTitle {
+  font-size: 1rem;
+  font-weight: 700;
+  color: #0a0f1e;
+  letter-spacing: -0.1px;
+}
+
+.stepBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.15rem 0.6rem;
+  border-radius: 99px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+  background: #eff6ff;
+  color: #1d4ed8;
+  border: 1px solid #bfdbfe;
+  white-space: nowrap;
+}
+
+/* ── Seção do almoxarifado ── */
+.fieldSection {
+  display: flex;
+  align-items: center;
+  gap: 2rem;
+  padding: 1.1rem 1.75rem;
+  border-bottom: 1px solid #e2e6f0;
+  flex-wrap: wrap;
+}
+
+.fieldSectionLabel {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #374151;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.req { color: #ef4444; }
+
+.loading {
+  font-size: 0.82rem;
+  color: #c2c8d4;
+}
+
+/* ── Opções de almoxarifado (radio circles) ── */
+.almoxRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.25rem;
+}
+
+.almoxOption {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  cursor: pointer;
+  user-select: none;
+}
+
+.almoxRadio {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid #c8d0e4;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: border-color 0.15s;
+}
+.almoxRadioChecked {
+  border-color: #0041b8;
+}
+.almoxDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #0041b8;
+}
+
+.almoxLabel {
+  font-size: 0.85rem;
+  color: #374151;
+  transition: color 0.12s;
+}
+.almoxOptionActive .almoxLabel {
+  color: #0032a0;
+  font-weight: 600;
+}
+
+.almoxCode {
+  font-size: 0.72rem;
+  color: #9ca3af;
+  font-family: ui-monospace, monospace;
+  margin-left: 0.2rem;
+}
+
+/* Select para muitos almoxarifados */
+.topSelect {
+  border: none;
+  border-bottom: 1.5px solid #c8d0e4;
+  border-radius: 0;
+  padding: 0.3rem 1.5rem 0.3rem 0;
+  font-size: 0.875rem;
+  font-family: inherit;
+  color: #111827;
+  background: transparent;
+  outline: none;
+  cursor: pointer;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='11' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0 center;
+  min-width: 280px;
+  transition: border-color 0.15s;
+}
+.topSelect:focus { border-bottom-color: #0041b8; }
+
+/* ── Barra "+ Adicionar item" ── */
+.itemsBar {
+  padding: 0.7rem 1.75rem;
+  border-bottom: 1px solid #e2e6f0;
+}
+
+.addLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  background: none;
+  border: none;
+  color: #0041b8;
+  font-size: 0.85rem;
+  font-family: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 0;
+  transition: color 0.12s;
+}
+.addLink:hover:not(:disabled) { color: #0032a0; }
+.addLink:disabled { opacity: 0.35; cursor: not-allowed; }
+
+/* ── Tabela ── */
+.tableWrap {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+.table thead th {
+  padding: 0.65rem 1.25rem;
+  text-align: left;
+  background: #f4f6fb;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #6b7280;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  border-bottom: 1.5px solid #c8d0e4;
+  white-space: nowrap;
+}
+
+.thNum  { width: 52px; text-align: center; }
+.thProd { min-width: 260px; }
+.thCode { width: 130px; }
+.thQty  { width: 130px; }
+.thUnit { width: 110px; }
+.thAct  { width: 160px; }
+
+/* ── Linha de item ── */
+.itemRow td {
+  padding: 0.825rem 1.25rem;
+  border-bottom: 1px solid #edf0f7;
+  vertical-align: middle;
+}
+.itemRow:last-child td { border-bottom: none; }
+.itemRow:hover td { background: #f8faff; }
+
+.tdNum  { text-align: center; color: #9ca3af; font-size: 0.78rem; font-weight: 600; }
+.tdProd { }
+.tdCode { }
+.tdQty  { }
+.tdUnit { }
+.tdAct  { }
+
+.itemName {
+  display: block;
+  font-weight: 500;
+  color: #111827;
+}
+.itemDesc {
+  display: block;
+  font-size: 0.75rem;
+  color: #9ca3af;
+  margin-top: 0.15rem;
+}
+.codeVal {
+  font-family: ui-monospace, monospace;
+  font-size: 0.8rem;
+  color: #374151;
+}
+.dash { color: #d1d5db; }
+.qtyVal {
+  font-weight: 500;
+  color: #111827;
+}
+.unitVal {
+  color: #6b7280;
+  font-size: 0.82rem;
+}
+
+.rowBtn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: #d1d5db;
+  padding: 0.3rem;
+  border-radius: 5px;
+  transition: color 0.12s, background 0.12s;
+  display: inline-flex;
+  align-items: center;
+}
+.rowBtn:hover    { color: #374151; background: #f0f4fb; }
+.rowBtnDel:hover { color: #dc2626; background: #fef2f2; }
+
+/* ── Linha de formulário inline ── */
+.formRow {
+  background: #f8faff;
+}
+.formRow td {
+  padding: 0.75rem 1.25rem;
+  border-bottom: 1.5px solid #c8d0e4;
+  vertical-align: top;
+}
+
+.inlineInput {
+  width: 100%;
+  border: none;
+  border-bottom: 1.5px solid #c8d0e4;
+  border-radius: 0;
+  padding: 0.3rem 0;
+  font-size: 0.875rem;
+  font-family: inherit;
+  color: #111827;
+  background: transparent;
+  outline: none;
+  transition: border-color 0.15s;
+}
+.inlineInput:focus { border-bottom-color: #0041b8; }
+.inlineInput::placeholder { color: #c2c8d4; }
+
+.inlineInputSub {
+  margin-top: 0.4rem;
+  font-size: 0.78rem;
+}
+.inlineInputSub::placeholder { font-size: 0.78rem; }
+
+.inlineInputQty {
+  max-width: 90px;
+}
+
+.inlineSelect {
+  width: 100%;
+  border: none;
+  border-bottom: 1.5px solid #c8d0e4;
+  border-radius: 0;
+  padding: 0.3rem 1.25rem 0.3rem 0;
+  font-size: 0.875rem;
+  font-family: inherit;
+  color: #111827;
+  background: transparent;
+  outline: none;
+  cursor: pointer;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='11' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0 center;
+  transition: border-color 0.15s;
+}
+.inlineSelect:focus { border-bottom-color: #0041b8; }
+
+.btnConfirmRow {
+  display: inline-block;
+  padding: 0.4rem 0.875rem;
+  background: linear-gradient(135deg, #0032a0, #0057e7);
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  font-size: 0.78rem;
+  font-family: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.15s;
+  white-space: nowrap;
+}
+.btnConfirmRow:hover:not(:disabled) { opacity: 0.88; }
+.btnConfirmRow:disabled { opacity: 0.38; cursor: not-allowed; }
+
+.btnCancelRow {
+  background: none;
+  border: none;
+  color: #9ca3af;
+  font-size: 0.78rem;
+  font-family: inherit;
+  cursor: pointer;
+  padding: 0;
+  margin-left: 0.6rem;
+  transition: color 0.12s;
+}
+.btnCancelRow:hover { color: #374151; }
+
+/* ── Estado vazio ── */
+.emptyCell {
+  padding: 2.5rem 1.25rem;
+  text-align: center;
+  color: #9ca3af;
+  font-size: 0.875rem;
+}
+
+/* ── Rodapé da tabela ── */
+.table tfoot td {
+  padding: 0.65rem 1.25rem;
+  background: #f4f6fb;
+  border-top: 1.5px solid #c8d0e4;
+}
+
+.tfootLeft {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #6b7280;
+}
+
+/* ── Validação inline ── */
+.fieldSectionError {
+  background: #fff8f8;
+  border-bottom-color: #fecaca;
+}
+
+.inlineErr {
+  padding: 0.4rem 1.75rem;
+  font-size: 0.76rem;
+  color: #b91c1c;
+  background: #fef2f2;
+  border-bottom: 1px solid #fecaca;
+}
+
+.itemsBarError {
+  background: #fff8f8;
+  border-bottom-color: #fecaca;
+}
+
+.itemsBarErrMsg {
+  margin-left: 1.25rem;
+  font-size: 0.76rem;
+  color: #b91c1c;
+}
+
+.inlineInputError {
+  border-bottom-color: #ef4444 !important;
+}
+
+.rowFieldErr {
+  display: block;
+  font-size: 0.7rem;
+  color: #b91c1c;
+  margin-top: 0.2rem;
+}
+
+.topSelectError {
+  border-bottom-color: #ef4444 !important;
+}
+
+/* ── Erro de API ── */
+.erroBox {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin: 0.75rem 1.75rem;
+  font-size: 0.82rem;
+  color: #b91c1c;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+  padding: 0.6rem 0.875rem;
+}
+
+/* ── Confirmação de remoção ── */
+.delConfirm {
+  font-size: 0.75rem;
+  color: #374151;
+  white-space: nowrap;
+}
+
+.delYes {
+  background: none;
+  border: 1px solid #fca5a5;
+  color: #b91c1c;
+  font-size: 0.72rem;
+  font-family: inherit;
+  font-weight: 600;
+  padding: 0.15rem 0.5rem;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background 0.12s;
+}
+.delYes:hover { background: #fef2f2; }
+
+.delNo {
+  background: none;
+  border: 1px solid #e5e9f2;
+  color: #6b7280;
+  font-size: 0.72rem;
+  font-family: inherit;
+  padding: 0.15rem 0.5rem;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background 0.12s;
+}
+.delNo:hover { background: #f8faff; }
+
+/* ── Checklist de requisitos ── */
+.submitWrap {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+}
+
+.checklist {
+  display: flex;
+  gap: 0.875rem;
+  font-size: 0.75rem;
+}
+
+.checkOk      { color: #16a34a; }
+.checkPending { color: #c2c8d4; }
+
+/* ── Rodapé com ações ── */
+.bottomBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 1.75rem;
+  border-top: 1px solid #e2e6f0;
+  background: #f8faff;
+}
+
+.btnCancel {
+  background: none;
+  border: none;
+  color: #6b7280;
+  font-size: 0.875rem;
+  font-family: inherit;
+  cursor: pointer;
+  padding: 0;
+  transition: color 0.12s;
+}
+.btnCancel:hover { color: #111827; }
+
+.btnSubmit {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.6rem 2rem;
+  background: linear-gradient(135deg, #0032a0, #0057e7);
+  color: #fff;
+  border: none;
+  border-radius: 99px;
+  font-size: 0.875rem;
+  font-family: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 2px 10px rgba(0,65,184,0.25);
+  transition: opacity 0.15s, transform 0.1s;
+}
+.btnSubmit:hover:not(:disabled) { opacity: 0.9; transform: translateY(-1px); }
+.btnSubmit:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+/* ── Spinner ── */
+@keyframes spin { to { transform: rotate(360deg); } }
+.spinner {
+  width: 13px; height: 13px;
+  border: 2px solid rgba(255,255,255,0.3);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+
+/* ── Utils ── */
+.srOnly {
+  position: absolute;
+  width: 1px; height: 1px;
+  overflow: hidden;
+  clip: rect(0,0,0,0);
+  white-space: nowrap;
+}
