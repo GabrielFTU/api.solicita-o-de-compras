@@ -308,16 +308,16 @@
   table-layout: fixed;
 }
 .itensTable th {
-  padding: 0.6rem 0.875rem; text-align: left; background: #e8eef8;
-  font-size: 0.7rem; font-weight: 600; color: #4b5563;
-  text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1.5px solid #c8d0e4;
+  padding: 0.65rem 1rem; text-align: left; background: #dde5f5;
+  font-size: 0.7rem; font-weight: 700; color: #374151;
+  text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 2px solid #c0cce6;
 }
 .itensTable td {
-  padding: 0.8rem 0.875rem; border-bottom: 1px solid #e2e6f0; vertical-align: middle;
+  padding: 0.85rem 1rem; border-bottom: 1px solid #e8edf7; vertical-align: middle;
   overflow: hidden;
 }
 .itensTable tbody tr:last-child td { border-bottom: none; }
-.itensTable tbody tr:hover td { background: #f5f7fd; }
+.itensTable tbody tr:hover td { background: #f0f4fb; }
 
 .thIdx  { width: 40px; text-align: center; }
 .thCod  { width: 100px; }
@@ -335,17 +335,22 @@
 .dash   { color: #d1d5db; }
 
 /* ── Edição inline de item ── */
-.tdRowActions { width: 60px; }
+.tdRowActions { width: 70px; white-space: nowrap; }
 .rowBtn {
-  background: none; border: none; cursor: pointer; color: #d1d5db; font-size: 0.78rem;
-  padding: 0.25rem 0.35rem; border-radius: 4px; transition: color 0.12s, background 0.12s;
+  background: none; border: none; cursor: pointer; color: #94a3b8;
+  padding: 0.28rem 0.4rem; border-radius: 5px;
+  transition: color 0.12s, background 0.12s;
+  display: inline-flex; align-items: center; justify-content: center;
 }
-.rowBtn:hover     { color: #374151; background: #f3f4f6; }
+.rowBtn:hover     { color: #0041b8; background: #eff6ff; }
 .rowBtnDel:hover  { color: #dc2626; background: #fef2f2; }
-.rowBtn:disabled  { opacity: 0.3; cursor: not-allowed; }
+.rowBtn:disabled  { opacity: 0.25; cursor: not-allowed; }
 
-.itemEditRow { background: #f0f4fb; }
-.itemEditRow td { padding: 1rem 0.875rem; border-bottom: 1px solid #c8d0e4; }
+.editableRow td { background: #fafbff; }
+.editableRow:hover td { background: #f0f4fb !important; }
+
+.itemEditRow { background: #eef2fb; }
+.itemEditRow td { padding: 1rem 0.875rem; border-bottom: 1.5px solid #c8d0e4; border-top: 1.5px solid #c8d0e4; }
 
 .itemEditGrid {
   display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.75rem 1rem;

@@ -168,6 +168,21 @@ function ItensTable({ items, comCompra = false }) {
 
 const ITEM_NOVO = { productName:'', description:'', quantity:'', unitOfMeasure:'UN', oldSystemCode:'', newSystemCode:'', supplier:'', orderNumber:'' }
 
+function IconPencil() {
+  return (
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/>
+    </svg>
+  )
+}
+function IconX() {
+  return (
+    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+      <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+    </svg>
+  )
+}
+
 function ItemEditRow({ item, isComprador, onSave, onCancel }) {
   const [f, setF] = useState(item)
   const valido = f.productName.trim() && parseFloat(f.quantity) > 0
@@ -226,11 +241,9 @@ function ItemEditRow({ item, isComprador, onSave, onCancel }) {
 
 function ItensEditor({ initialItems, isComprador, onChange }) {
   const [items, setItems] = useState(initialItems.map(itemToInput))
-  const itemsRef = useRef(items)
   const [editIdx, setEditIdx] = useState(null)
 
   function commit(newItems) {
-    itemsRef.current = newItems
     setItems(newItems)
     onChange(newItems)
   }
@@ -249,12 +262,8 @@ function ItensEditor({ initialItems, isComprador, onChange }) {
 
   function updateQty(idx, qty) {
     const next = items.map((it, i) => i === idx ? { ...it, quantity: qty } : it)
-    itemsRef.current = next
     setItems(next)
-  }
-
-  function flushQty() {
-    onChange(itemsRef.current)
+    onChange(next)
   }
 
   const hasSupplierOrOrder = items.some(i => i.supplier || i.orderNumber)
@@ -294,7 +303,6 @@ function ItensEditor({ initialItems, isComprador, onChange }) {
                       className={styles.qtyInput}
                       value={item.quantity}
                       onChange={e => updateQty(i, e.target.value)}
-                      onBlur={flushQty}
                       min="0.001"
                       step="0.001"
                       disabled={editIdx !== null}
@@ -304,8 +312,12 @@ function ItensEditor({ initialItems, isComprador, onChange }) {
                   {showCompraCol && <td className={styles.muted}>{item.supplier || <span className={styles.dash}>—</span>}</td>}
                   {showCompraCol && <td className={styles.mono}>{item.orderNumber || <span className={styles.dash}>—</span>}</td>}
                   <td className={styles.tdRowActions}>
-                    <button type="button" className={styles.rowBtn} onClick={() => setEditIdx(i)} disabled={editIdx !== null} title="Editar outros campos">✏</button>
-                    <button type="button" className={`${styles.rowBtn} ${styles.rowBtnDel}`} onClick={() => removeItem(i)} disabled={editIdx !== null}>✕</button>
+                    <button type="button" className={styles.rowBtn} onClick={() => setEditIdx(i)} disabled={editIdx !== null} title="Editar campos do item">
+                      <IconPencil />
+                    </button>
+                    <button type="button" className={`${styles.rowBtn} ${styles.rowBtnDel}`} onClick={() => removeItem(i)} disabled={editIdx !== null} title="Remover item">
+                      <IconX />
+                    </button>
                   </td>
                 </tr>
               )
@@ -327,11 +339,11 @@ function ItensEditor({ initialItems, isComprador, onChange }) {
 
 function EditSolicitante({ s, onSave, onCancel }) {
   const [fornecedor,    setFornecedor]    = useState(s.supplier ?? '')
-  const [editItems,     setEditItems]     = useState(s.items ?? [])
   const [justification, setJustification] = useState('')
   const [saving, setSaving] = useState(false)
   const [erro,   setErro]   = useState(null)
   const [justErr, setJustErr] = useState(null)
+  const editItemsRef = useRef(s.items ?? [])
 
   async function handleSubmit(e) {
     e.preventDefault()
@@ -344,7 +356,7 @@ function EditSolicitante({ s, onSave, onCancel }) {
     try {
       await api.patch(`/api/purchase-requests/${s.id}/solicitante`, {
         supplier: fornecedor.trim(),
-        items: editItems.map(item => ({
+        items: editItemsRef.current.map(item => ({
           id:            item.id   || null,
           productName:   item.productName,
           description:   item.description   || null,
@@ -378,7 +390,7 @@ function EditSolicitante({ s, onSave, onCancel }) {
         />
       </div>
       <div className={styles.itensEditorWrap}>
-        <ItensEditor initialItems={s.items ?? []} isComprador={false} onChange={setEditItems} />
+        <ItensEditor initialItems={s.items ?? []} isComprador={false} onChange={items => { editItemsRef.current = items }} />
       </div>
       <div className={styles.editField}>
         <label className={styles.editLabel}>Justificativa <span className={styles.req}>*</span></label>
@@ -403,11 +415,11 @@ function EditSolicitante({ s, onSave, onCancel }) {
 }
 
 function EditComprador({ s, onSave, onCancel }) {
-  const [editItems,    setEditItems]    = useState(s.items ?? [])
   const [justification, setJustification] = useState('')
   const [saving, setSaving] = useState(false)
   const [erro,   setErro]   = useState(null)
   const [justErr, setJustErr] = useState(null)
+  const editItemsRef = useRef(s.items ?? [])
 
   async function handleSubmit(e) {
     e.preventDefault()
@@ -418,7 +430,7 @@ function EditComprador({ s, onSave, onCancel }) {
     setSaving(true); setErro(null)
     try {
       await api.patch(`/api/purchase-requests/${s.id}/comprador`, {
-        items: editItems.map(item => ({
+        items: editItemsRef.current.map(item => ({
           id:            item.id   || null,
           productName:   item.productName,
           description:   item.description   || null,
@@ -441,7 +453,7 @@ function EditComprador({ s, onSave, onCancel }) {
   return (
     <form className={styles.editForm} onSubmit={handleSubmit} noValidate>
       <div className={styles.itensEditorWrap}>
-        <ItensEditor initialItems={s.items ?? []} isComprador={true} onChange={setEditItems} />
+        <ItensEditor initialItems={s.items ?? []} isComprador={true} onChange={items => { editItemsRef.current = items }} />
       </div>
       <div className={styles.editField}>
         <label className={styles.editLabel}>Justificativa <span className={styles.req}>*</span></label>
