@@ -216,6 +216,14 @@
 .editLabel { font-size: 0.78rem; font-weight: 600; color: #374151; }
 .req { color: #ef4444; }
 
+.editInput {
+  padding: 0.5rem 0.875rem; border: 1.5px solid #c8d0e4; border-radius: 8px;
+  font-size: 0.875rem; font-family: inherit; color: #111827; background: #fff;
+  outline: none; transition: border-color 0.15s, box-shadow 0.15s;
+}
+.editInput:focus { border-color: #0041b8; box-shadow: 0 0 0 3px rgba(0,65,184,0.08); }
+.editInput::placeholder { color: #c2c8d4; }
+
 .editTextarea {
   padding: 0.6rem 0.875rem; border: 1.5px solid #c8d0e4; border-radius: 8px;
   font-size: 0.875rem; font-family: inherit; color: #111827; background: #fff;

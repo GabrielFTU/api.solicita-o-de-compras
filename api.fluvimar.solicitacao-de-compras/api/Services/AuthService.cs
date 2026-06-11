@@ -6,6 +6,7 @@ using Microsoft.IdentityModel.Tokens;
 using PurchaseRequestApi.Data;
 using PurchaseRequestApi.DTOs.Auth;
 using PurchaseRequestApi.Entities;
+using PurchaseRequestApi.Helpers;
 using PurchaseRequestApi.Interfaces;
 
 namespace PurchaseRequestApi.Services;
@@ -31,10 +32,10 @@ public class AuthService(AppDbContext db, IConfiguration config) : IAuthService
         var user = await db.Users
             .Include(u => u.Funcao)
             .FirstOrDefaultAsync(u => u.Username == dto.Username.ToLower() && u.IsActive)
-            ?? throw new UnauthorizedAccessException("Usuário ou senha inválidos.");
+            ?? throw new InvalidCredentialsException("Usuário ou senha inválidos.");
 
         if (!BCrypt.Net.BCrypt.Verify(dto.Password, user.PasswordHash))
-            throw new UnauthorizedAccessException("Usuário ou senha inválidos.");
+            throw new InvalidCredentialsException("Usuário ou senha inválidos.");
 
         return GenerateToken(user);
     }

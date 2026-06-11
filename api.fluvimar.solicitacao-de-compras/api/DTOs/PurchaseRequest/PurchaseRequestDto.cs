@@ -1,14 +1,18 @@
 using System.ComponentModel.DataAnnotations;
 using PurchaseRequestApi.Enums;
+using PurchaseRequestApi.Helpers;
 
 namespace PurchaseRequestApi.DTOs.PurchaseRequest;
 
 public record PurchaseRequestDto(
     Guid Id,
     string RequestNumber,
+    string Supplier,
     string AlmoxarifadoName,
     string AlmoxarifadoCode,
+    Guid RequesterId,
     string RequesterName,
+    Guid? BuyerId,
     string? BuyerName,
     string Status,
     string[] NextAllowedStatuses,
@@ -33,20 +37,22 @@ public record PurchaseItemInputDto(
     Guid? Id,
     string? OldSystemCode,
     string? NewSystemCode,
-    [Required, MaxLength(255)] string ProductName,
-    string? Description,
+    [Required, MaxLength(255), NoHtml] string ProductName,
+    [NoHtml] string? Description,
     [Range(0.001, double.MaxValue, ErrorMessage = "Quantidade deve ser maior que zero.")] decimal Quantity,
     [Required] UnitOfMeasure UnitOfMeasure,
-    string? Supplier,
-    string? OrderNumber
+    [NoHtml, MaxLength(255)] string? Supplier,
+    [NoHtml, MaxLength(100)] string? OrderNumber
 );
 
 public record CreatePurchaseRequestDto(
     [Required] Guid AlmoxarifadoId,
+    [Required, MinLength(1), MaxLength(255), NoHtml] string Supplier,
     [Required, MinLength(1)] IEnumerable<PurchaseItemInputDto> Items
 );
 
 public record UpdateByRequesterDto(
+    [Required, MinLength(1), MaxLength(255), NoHtml] string Supplier,
     [Required, MinLength(1)] IEnumerable<PurchaseItemInputDto> Items,
     [Required, MinLength(5)] string Justification
 );
@@ -56,4 +62,17 @@ public record UpdateByBuyerDto(
     IEnumerable<PurchaseItemInputDto>? Items,
     string? Status,
     [Required, MinLength(5)] string Justification
+);
+
+public record ChangeStatusDto(
+    [Required] string NewStatus,
+    [Required, MinLength(5)] string Justification
+);
+
+public record PagedResult<T>(
+    IEnumerable<T> Items,
+    int TotalCount,
+    int Page,
+    int PageSize,
+    int TotalPages
 );

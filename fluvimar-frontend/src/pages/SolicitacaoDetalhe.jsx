@@ -66,19 +66,8 @@ function QuickStatusChange({ s, onSaved }) {
     }
     setSaving(true); setErro(null)
     try {
-      await api.patch(`/api/purchase-requests/${s.id}/comprador`, {
-        items: s.items.map(item => ({
-          id:            item.id || null,
-          productName:   item.productName,
-          description:   item.description || null,
-          quantity:      parseFloat(item.quantity),
-          unitOfMeasure: item.unitOfMeasure,
-          oldSystemCode: item.oldSystemCode || null,
-          newSystemCode: item.newSystemCode || null,
-          supplier:      item.supplier || null,
-          orderNumber:   item.orderNumber || null,
-        })),
-        status,
+      await api.patch(`/api/purchase-requests/${s.id}/status`, {
+        newStatus: status,
         justification,
       })
       setStatus(''); setJustification(''); setErro(null); setJustErr(null)
@@ -337,7 +326,8 @@ function ItensEditor({ initialItems, isComprador, onChange }) {
 }
 
 function EditSolicitante({ s, onSave, onCancel }) {
-  const [editItems,    setEditItems]    = useState(s.items ?? [])
+  const [fornecedor,    setFornecedor]    = useState(s.supplier ?? '')
+  const [editItems,     setEditItems]     = useState(s.items ?? [])
   const [justification, setJustification] = useState('')
   const [saving, setSaving] = useState(false)
   const [erro,   setErro]   = useState(null)
@@ -345,6 +335,7 @@ function EditSolicitante({ s, onSave, onCancel }) {
 
   async function handleSubmit(e) {
     e.preventDefault()
+    if (!fornecedor.trim()) return
     if (justification.trim().length < 5) {
       setJustErr('Justificativa obrigatória (mínimo 5 caracteres).')
       return
@@ -352,6 +343,7 @@ function EditSolicitante({ s, onSave, onCancel }) {
     setSaving(true); setErro(null)
     try {
       await api.patch(`/api/purchase-requests/${s.id}/solicitante`, {
+        supplier: fornecedor.trim(),
         items: editItems.map(item => ({
           id:            item.id   || null,
           productName:   item.productName,
@@ -374,6 +366,17 @@ function EditSolicitante({ s, onSave, onCancel }) {
   return (
     <form className={styles.editForm} onSubmit={handleSubmit} noValidate>
       <p className={styles.editInfo}>Edite os itens abaixo. Apenas solicitações com status <strong>Solicitado</strong> podem ser alteradas.</p>
+      <div className={styles.editField}>
+        <label className={styles.editLabel}>Fornecedor <span className={styles.req}>*</span></label>
+        <input
+          className={styles.editInput}
+          type="text"
+          value={fornecedor}
+          maxLength={255}
+          onChange={e => setFornecedor(e.target.value)}
+          placeholder="Nome do fornecedor"
+        />
+      </div>
       <div className={styles.itensEditorWrap}>
         <ItensEditor initialItems={s.items ?? []} isComprador={false} onChange={setEditItems} />
       </div>
@@ -391,7 +394,7 @@ function EditSolicitante({ s, onSave, onCancel }) {
       {erro && <p className={styles.editErro}>{erro}</p>}
       <div className={styles.editActions}>
         <button type="button" className={styles.btnCancelEdit} onClick={onCancel}>Cancelar</button>
-        <button type="submit" className={styles.btnSaveEdit} disabled={saving || editItems.length === 0}>
+        <button type="submit" className={styles.btnSaveEdit} disabled={saving || editItems.length === 0 || !fornecedor.trim()}>
           {saving ? 'Salvando...' : 'Salvar alterações'}
         </button>
       </div>
@@ -508,7 +511,7 @@ function imprimirPedido(s) {
 <html lang="pt-BR"><head><meta charset="UTF-8">
 <title>Solicitação de Compra — ${esc(s.requestNumber)}</title>
 <style>
-*{box-sizing:border-box;margin:0;padding:0}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 body{font-family:Arial,Helvetica,sans-serif;font-size:11px;color:#1a1a2e;background:#fff;padding:26px 32px}
 /* ── Cabeçalho ── */
 .hdr{display:flex;align-items:flex-start;justify-content:space-between;padding-bottom:14px;border-bottom:3px solid #0032a0;margin-bottom:20px}
@@ -583,6 +586,7 @@ tbody tr:nth-child(even) td{background:#f8faff}
 <div class="info-wrap">
   <div class="info-col">
     <div class="info-row"><span class="info-lbl">Nº Solicitação</span><span class="info-val">${esc(s.requestNumber)}</span></div>
+    <div class="info-row"><span class="info-lbl">Fornecedor</span><span class="info-val">${esc(s.supplier) || '—'}</span></div>
     <div class="info-row"><span class="info-lbl">Almoxarifado</span><span class="info-val">${esc(s.almoxarifadoName)}${s.almoxarifadoCode ? ' (' + esc(s.almoxarifadoCode) + ')' : ''}</span></div>
     <div class="info-row"><span class="info-lbl">Solicitante</span><span class="info-val">${esc(s.requesterName) || '—'}</span></div>
     ${s.buyerName ? `<div class="info-row"><span class="info-lbl">Comprador</span><span class="info-val">${esc(s.buyerName)}</span></div>` : ''}
@@ -772,6 +776,7 @@ export default function SolicitacaoDetalhe() {
         <div className={styles.metaCard}>
           <dl className={styles.dl}>
             <InfoRow label="Nº Solicitação"  value={s.requestNumber} />
+            <InfoRow label="Fornecedor"      value={s.supplier} />
             <InfoRow label="Status"          value={STATUS_LABEL[s.status] ?? s.status} />
             <InfoRow label="Almoxarifado"    value={`${s.almoxarifadoName} (${s.almoxarifadoCode})`} />
             <InfoRow label="Solicitante"     value={s.requesterName} />

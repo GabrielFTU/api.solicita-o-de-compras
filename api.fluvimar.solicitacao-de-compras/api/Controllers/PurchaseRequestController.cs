@@ -15,9 +15,13 @@ public class PurchaseRequestController(IPurchaseRequestService service) : Contro
     private string UserRole => User.FindFirstValue(ClaimTypes.Role)!;
 
     [HttpGet]
-    [ProducesResponseType(typeof(IEnumerable<PurchaseRequestDto>), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetAll() =>
-        Ok(await service.GetAllAsync(UserId, UserRole));
+    [ProducesResponseType(typeof(PagedResult<PurchaseRequestDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> GetAll(
+        [FromQuery] string? status = null,
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 50) =>
+        Ok(await service.GetAllAsync(UserId, UserRole, status, page, pageSize));
 
     [HttpGet("{id:guid}")]
     [ProducesResponseType(typeof(PurchaseRequestDto), StatusCodes.Status200OK)]
@@ -50,6 +54,14 @@ public class PurchaseRequestController(IPurchaseRequestService service) : Contro
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> UpdateByBuyer(Guid id, [FromBody] UpdateByBuyerDto dto) =>
         Ok(await service.UpdateByBuyerAsync(id, dto, UserId));
+
+    [HttpPatch("{id:guid}/status")]
+    [Authorize(Policy = "PermAlterarStatus")]
+    [ProducesResponseType(typeof(PurchaseRequestDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> ChangeStatus(Guid id, [FromBody] ChangeStatusDto dto) =>
+        Ok(await service.ChangeStatusAsync(id, dto, UserId));
 
     [HttpDelete("{id:guid}")]
     [Authorize(Policy = "PermCriarSolicitacao")]

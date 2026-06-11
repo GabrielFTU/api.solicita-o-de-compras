@@ -188,6 +188,7 @@ export default function SolicitacaoForm() {
   const { user }  = useAuth()
   const [almoxarifadoId, setAlmoxarifadoId] = useState('')
   const [almoxarifados, setAlmoxarifados]   = useState([])
+  const [fornecedor, setFornecedor]         = useState('')
   const [items, setItems]                   = useState([])
   const [formItem, setFormItem]             = useState(null)
   const [enviando, setEnviando]             = useState(false)
@@ -230,11 +231,12 @@ export default function SolicitacaoForm() {
 
   async function handleSubmit(e) {
     e.preventDefault()
-    if (!almoxarifadoId || items.length === 0) return
+    if (!almoxarifadoId || !fornecedor.trim() || items.length === 0) return
     setEnviando(true); setErro(null)
     try {
       const res = await api.post('/api/purchase-requests', {
         almoxarifadoId,
+        supplier: fornecedor.trim(),
         items: items.map(item => ({
           productName:   item.productName,
           description:   item.description   || null,
@@ -308,6 +310,20 @@ export default function SolicitacaoForm() {
               ))}
             </select>
           )}
+        </div>
+
+        {/* ── Fornecedor ── */}
+        <div className={styles.fieldSection}>
+          <span className={styles.fieldSectionLabel}>Fornecedor <span className={styles.req}>*</span></span>
+          <input
+            className={styles.fornecedorInput}
+            type="text"
+            placeholder="Nome do fornecedor"
+            value={fornecedor}
+            maxLength={255}
+            onChange={e => setFornecedor(e.target.value)}
+            required
+          />
         </div>
 
         {/* ── Barra "+ Adicionar item" ── */}
@@ -401,13 +417,16 @@ export default function SolicitacaoForm() {
               <span className={almoxarifadoId ? styles.checkOk : styles.checkPending}>
                 {almoxarifadoId ? '✓' : '○'} Almoxarifado
               </span>
+              <span className={fornecedor.trim() ? styles.checkOk : styles.checkPending}>
+                {fornecedor.trim() ? '✓ Fornecedor' : '○ Fornecedor'}
+              </span>
               <span className={items.length > 0 ? styles.checkOk : styles.checkPending}>
                 {items.length > 0
                   ? `✓ ${items.length} ${items.length === 1 ? 'item' : 'itens'}`
                   : '○ Adicionar itens'}
               </span>
             </div>
-            <button type="submit" className={styles.btnSubmit} disabled={!almoxarifadoId || items.length === 0 || enviando}>
+            <button type="submit" className={styles.btnSubmit} disabled={!almoxarifadoId || !fornecedor.trim() || items.length === 0 || enviando}>
               {enviando ? <><span className={styles.spinner} /> Enviando...</> : 'Avançar'}
             </button>
           </div>

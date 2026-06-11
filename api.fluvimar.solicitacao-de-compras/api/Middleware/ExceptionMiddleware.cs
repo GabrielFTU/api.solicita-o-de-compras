@@ -1,5 +1,7 @@
 using System.Net;
 using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
+using PurchaseRequestApi.Helpers;
 
 namespace PurchaseRequestApi.Middleware;
 
@@ -22,16 +24,19 @@ public class ExceptionMiddleware(RequestDelegate next, ILogger<ExceptionMiddlewa
     {
         var (statusCode, message) = ex switch
         {
-            KeyNotFoundException => (HttpStatusCode.NotFound, ex.Message),
-            UnauthorizedAccessException => (HttpStatusCode.Forbidden, ex.Message),
-            InvalidOperationException => (HttpStatusCode.BadRequest, ex.Message),
+            InvalidCredentialsException   => (HttpStatusCode.Unauthorized, ex.Message),
+            KeyNotFoundException           => (HttpStatusCode.NotFound, ex.Message),
+            UnauthorizedAccessException   => (HttpStatusCode.Forbidden, ex.Message),
+            InvalidOperationException     => (HttpStatusCode.BadRequest, ex.Message),
+            ArgumentException             => (HttpStatusCode.BadRequest, ex.Message),
+            DbUpdateException             => (HttpStatusCode.ServiceUnavailable, "Falha ao persistir dados. Tente novamente."),
             _ => (HttpStatusCode.InternalServerError, "Ocorreu um erro interno. Tente novamente mais tarde.")
         };
 
         context.Response.ContentType = "application/json";
         context.Response.StatusCode = (int)statusCode;
 
-        var response = JsonSerializer.Serialize(new { error = message });
+        var response = JsonSerializer.Serialize(new { message });
         return context.Response.WriteAsync(response);
     }
 }

@@ -86,8 +86,8 @@ export default function Kanban() {
   if (!podeVerKanban) return <Navigate to="/" replace />
 
   useEffect(() => {
-    api.get('/api/purchase-requests')
-      .then(res => setSolicitacoes(res.data))
+    api.get('/api/purchase-requests', { params: { page: 1, pageSize: 500 } })
+      .then(res => setSolicitacoes(res.data.items ?? res.data))
       .catch(() => setErro('Erro ao carregar solicitações.'))
       .finally(() => setLoading(false))
   }, [])

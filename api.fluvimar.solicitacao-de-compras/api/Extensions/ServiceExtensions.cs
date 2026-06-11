@@ -1,5 +1,7 @@
 using System.Text;
+using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
@@ -73,6 +75,31 @@ public static class ServiceExtensions
                 ctx.User.IsInRole("Admin") ||
                 ctx.User.HasClaim("permission", "alterar_status") ||
                 ctx.User.HasClaim("permission", "editar_compras")));
+        });
+        return services;
+    }
+
+    public static IServiceCollection AddLoginRateLimiting(this IServiceCollection services)
+    {
+        services.AddRateLimiter(opt =>
+        {
+            opt.AddFixedWindowLimiter("login", cfg =>
+            {
+                cfg.Window             = TimeSpan.FromMinutes(1);
+                cfg.PermitLimit        = 10;
+                cfg.QueueLimit         = 0;
+                cfg.QueueProcessingOrder = QueueProcessingOrder.OldestFirst;
+            });
+            opt.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+            opt.OnRejected = async (ctx, _) =>
+            {
+                ctx.HttpContext.Response.ContentType = "application/json";
+                await ctx.HttpContext.Response.WriteAsync(
+                    System.Text.Json.JsonSerializer.Serialize(new
+                    {
+                        message = "Muitas tentativas de login. Aguarde 1 minuto e tente novamente."
+                    }));
+            };
         });
         return services;
     }

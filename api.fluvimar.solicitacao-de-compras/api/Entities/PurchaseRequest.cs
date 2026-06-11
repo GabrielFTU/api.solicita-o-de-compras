@@ -16,9 +16,12 @@ public sealed class PurchaseRequest
 
     public Guid RequesterId { get; private set; }
     public User Requester { get; private set; } = null!;
+    public string RequesterName { get; private set; } = string.Empty;
 
     public Guid? BuyerId { get; private set; }
     public User? Buyer { get; private set; }
+
+    public string Supplier { get; private set; } = string.Empty;
 
     public PurchaseStatus Status { get; private set; }
     public DateTime CreatedAt { get; private set; }
@@ -36,16 +39,27 @@ public sealed class PurchaseRequest
     public bool CanBeEditedByBuyer => Status != PurchaseStatus.TotalmenteAtendido;
 
     // ── Factory ──────────────────────────────────────────────────────────────
-    public static PurchaseRequest Create(Guid almoxarifadoId, Guid requesterId)
+    public static PurchaseRequest Create(Guid almoxarifadoId, Guid requesterId, string requesterName, string supplier)
         => new()
         {
             Id = Guid.NewGuid(),
             AlmoxarifadoId = almoxarifadoId,
             RequesterId = requesterId,
+            RequesterName = requesterName,
+            Supplier = supplier,
             Status = PurchaseStatus.Solicitado,
             CreatedAt = DateTime.UtcNow,
             UpdatedAt = DateTime.UtcNow
         };
+
+    public FieldChange? SetSupplier(string newSupplier)
+    {
+        if (Supplier == newSupplier) return null;
+        var change = new FieldChange("Fornecedor", Supplier, newSupplier);
+        Supplier = newSupplier;
+        Touch();
+        return change;
+    }
 
     // ── Gerenciamento de itens ────────────────────────────────────────────────
     public PurchaseItem AddItem(

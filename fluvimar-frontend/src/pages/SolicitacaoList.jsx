@@ -112,8 +112,8 @@ export default function SolicitacaoList() {
   }, [toast])
 
   useEffect(() => {
-    api.get('/api/purchase-requests')
-      .then(res => setSolicitacoes(res.data))
+    api.get('/api/purchase-requests', { params: { page: 1, pageSize: 200 } })
+      .then(res => setSolicitacoes(res.data.items ?? res.data))
       .catch(() => setErro('Erro ao carregar solicitações.'))
       .finally(() => setLoading(false))
   }, [])
@@ -129,6 +129,7 @@ export default function SolicitacaoList() {
     const q = busca.toLowerCase()
     return (
       s.requestNumber?.toLowerCase().includes(q) ||
+      s.supplier?.toLowerCase().includes(q) ||
       s.requesterName?.toLowerCase().includes(q) ||
       s.almoxarifadoName?.toLowerCase().includes(q) ||
       s.items?.some(i => i.productName?.toLowerCase().includes(q))
@@ -229,17 +230,19 @@ export default function SolicitacaoList() {
         <div className={styles.tabelaWrap}>
           <table className={styles.tabela}>
             <colgroup>
-              <col style={{ width: '9%' }} />
-              <col style={{ width: '38%' }} />
-              <col style={{ width: '15%' }} />
-              <col style={{ width: '12%' }} />
               <col style={{ width: '6%' }} />
+              <col style={{ width: '20%' }} />
+              <col style={{ width: '22%' }} />
+              <col style={{ width: '13%' }} />
+              <col style={{ width: '13%' }} />
+              <col style={{ width: '5%' }} />
               <col style={{ width: '12%' }} />
-              <col style={{ width: '8%' }} />
+              <col style={{ width: '9%' }} />
             </colgroup>
             <thead>
               <tr>
                 <th>Nº</th>
+                <th>Fornecedor</th>
                 <th>Produto</th>
                 <th>Almoxarifado</th>
                 <th>Solicitante</th>
@@ -258,6 +261,7 @@ export default function SolicitacaoList() {
                     onClick={() => navigate(`/solicitacao/${s.id}`)}
                   >
                     <td className={styles.num}>{s.requestNumber}</td>
+                    <td className={styles.muted}>{s.supplier || '—'}</td>
                     <td>
                       <div className={styles.productCell}>
                         <span className={styles.productName}>{s.items?.[0]?.productName ?? '—'}</span>

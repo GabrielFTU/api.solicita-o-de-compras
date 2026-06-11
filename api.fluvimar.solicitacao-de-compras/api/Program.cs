@@ -12,6 +12,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddCorsPolicy();
 builder.Services.AddApplicationServices(builder.Configuration);
 builder.Services.AddJwtAuthentication(builder.Configuration);
+builder.Services.AddLoginRateLimiting();
 builder.Services.AddSwaggerWithJwt();
 
 var app = builder.Build();
@@ -22,6 +23,8 @@ await app.Services.ApplyMigrationsAsync();
 await DatabaseSeeder.SeedAsync(app.Services);
 
 app.UseMiddleware<ExceptionMiddleware>();
+app.UseMiddleware<SecurityHeadersMiddleware>();
+app.UseRateLimiter();
 app.UseCors();
 app.UseAuthentication();
 app.UseAuthorization();

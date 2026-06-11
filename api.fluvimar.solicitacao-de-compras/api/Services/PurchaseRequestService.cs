@@ -11,8 +11,19 @@ namespace PurchaseRequestApi.Services;
 
 public class PurchaseRequestService(AppDbContext db) : IPurchaseRequestService
 {
-    public async Task<IEnumerable<PurchaseRequestDto>> GetAllAsync(Guid userId, string userRole)
+    public async Task<PagedResult<PurchaseRequestDto>> GetAllAsync(Guid userId, string userRole, string? status, int page, int pageSize)
     {
+        if (page < 1) page = 1;
+        if (pageSize < 1 || pageSize > 200) pageSize = 50;
+
+        PurchaseStatus? parsedStatus = null;
+        if (!string.IsNullOrWhiteSpace(status))
+        {
+            if (!Enum.TryParse<PurchaseStatus>(status, ignoreCase: true, out var s))
+                throw new ArgumentException($"Status '{status}' inválido. Valores aceitos: {string.Join(", ", Enum.GetNames<PurchaseStatus>())}.");
+            parsedStatus = s;
+        }
+
         var query = db.PurchaseRequests
             .Include(p => p.Almoxarifado)
             .Include(p => p.Requester)
@@ -29,8 +40,23 @@ public class PurchaseRequestService(AppDbContext db) : IPurchaseRequestService
             query = query.Where(p => almoxIds.Contains(p.AlmoxarifadoId));
         }
 
-        var list = await query.OrderByDescending(p => p.CreatedAt).ToListAsync();
-        return list.Select(ToDto);
+        if (parsedStatus.HasValue)
+            query = query.Where(p => p.Status == parsedStatus.Value);
+
+        var totalCount = await query.CountAsync();
+        var items = await query
+            .OrderByDescending(p => p.CreatedAt)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync();
+
+        return new PagedResult<PurchaseRequestDto>(
+            Items: items.Select(ToDto),
+            TotalCount: totalCount,
+            Page: page,
+            PageSize: pageSize,
+            TotalPages: (int)Math.Ceiling(totalCount / (double)pageSize)
+        );
     }
 
     public async Task<PurchaseRequestDto> GetByIdAsync(Guid id, Guid userId, string userRole)
@@ -53,7 +79,10 @@ public class PurchaseRequestService(AppDbContext db) : IPurchaseRequestService
         if (!dto.Items.Any())
             throw new InvalidOperationException("A solicitação deve ter pelo menos um item.");
 
-        var request = PurchaseRequest.Create(dto.AlmoxarifadoId, requesterId);
+        var requester = await db.Users.FindAsync(requesterId)
+            ?? throw new KeyNotFoundException("Solicitante não encontrado.");
+
+        var request = PurchaseRequest.Create(dto.AlmoxarifadoId, requesterId, requester.Name, dto.Supplier);
         db.PurchaseRequests.Add(request);
 
         foreach (var item in dto.Items)
@@ -81,10 +110,15 @@ public class PurchaseRequestService(AppDbContext db) : IPurchaseRequestService
         if (!dto.Items.Any())
             throw new InvalidOperationException("A solicitação deve ter pelo menos um item.");
 
-        var changes = ReconcileItems(request, dto.Items, includeBuyerFields: false);
+        var changes = new List<FieldChange>();
+
+        var supplierChange = request.SetSupplier(dto.Supplier);
+        if (supplierChange is not null) changes.Add(supplierChange);
+
+        changes.AddRange(ReconcileItems(request, dto.Items, includeBuyerFields: false));
 
         if (changes.Count == 0)
-            throw new InvalidOperationException("Nenhum campo foi alterado.");
+            throw new InvalidOperationException("Nenhuma alteração detectada. Os dados enviados são idênticos aos atuais.");
 
         db.AuditLogs.Add(BuildAuditLog(request.Id, userId, request.Requester.Name, dto.Justification, changes));
         await db.SaveChangesAsync();
@@ -133,16 +167,42 @@ public class PurchaseRequestService(AppDbContext db) : IPurchaseRequestService
 
         if (dto.Status is not null)
         {
-            if (!Enum.TryParse<PurchaseStatus>(dto.Status, out var newStatus))
-                throw new InvalidOperationException($"Status '{dto.Status}' inválido.");
+            if (!Enum.TryParse<PurchaseStatus>(dto.Status, ignoreCase: true, out var newStatus))
+                throw new ArgumentException($"Status '{dto.Status}' inválido. Valores aceitos: {string.Join(", ", Enum.GetNames<PurchaseStatus>())}.");
 
             changes.Add(request.ChangeStatus(newStatus));
         }
 
         if (changes.Count == 0)
-            throw new InvalidOperationException("Nenhum campo foi alterado.");
+            throw new InvalidOperationException(
+                "Nenhuma alteração detectada. Verifique se os campos enviados (buyerId, items, status) realmente diferem dos valores atuais.");
 
         db.AuditLogs.Add(BuildAuditLog(request.Id, buyerId, buyer.Name, dto.Justification, changes));
+        await db.SaveChangesAsync();
+
+        await db.Entry(request).Reference(p => p.Buyer).LoadAsync();
+        return ToDto(request);
+    }
+
+    public async Task<PurchaseRequestDto> ChangeStatusAsync(Guid id, ChangeStatusDto dto, Guid userId)
+    {
+        var request = await FindAsync(id);
+
+        if (!request.CanBeEditedByBuyer)
+            throw new InvalidOperationException("Esta solicitação já foi totalmente atendida e não pode ser alterada.");
+
+        var editor = await db.Users.FindAsync(userId)
+            ?? throw new KeyNotFoundException("Usuário não encontrado.");
+
+        if (!Enum.TryParse<PurchaseStatus>(dto.NewStatus, out var newStatus))
+            throw new ArgumentException($"Status '{dto.NewStatus}' inválido. Valores aceitos: {string.Join(", ", Enum.GetNames<PurchaseStatus>())}.");
+
+        var change = request.ChangeStatus(newStatus);
+
+        if (request.BuyerId is null)
+            request.AssignBuyer(userId, null, editor.Name);
+
+        db.AuditLogs.Add(BuildAuditLog(request.Id, userId, editor.Name, dto.Justification, [change]));
         await db.SaveChangesAsync();
 
         await db.Entry(request).Reference(p => p.Buyer).LoadAsync();
@@ -285,9 +345,12 @@ public class PurchaseRequestService(AppDbContext db) : IPurchaseRequestService
     private static PurchaseRequestDto ToDto(PurchaseRequest p) => new(
         Id: p.Id,
         RequestNumber: p.RequestNumber.ToString("D4"),
+        Supplier: p.Supplier,
         AlmoxarifadoName: p.Almoxarifado?.Name ?? string.Empty,
         AlmoxarifadoCode: p.Almoxarifado?.Code ?? string.Empty,
-        RequesterName: p.Requester?.Name ?? string.Empty,
+        RequesterId: p.RequesterId,
+        RequesterName: string.IsNullOrEmpty(p.RequesterName) ? p.Requester?.Name ?? string.Empty : p.RequesterName,
+        BuyerId: p.BuyerId,
         BuyerName: p.Buyer?.Name,
         Status: p.Status.ToString(),
         NextAllowedStatuses: StatusTransitions.AllowedNext(p.Status),
