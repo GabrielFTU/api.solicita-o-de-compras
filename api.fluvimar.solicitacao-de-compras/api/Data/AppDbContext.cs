@@ -12,6 +12,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<PurchaseRequest> PurchaseRequests => Set<PurchaseRequest>();
     public DbSet<PurchaseItem> PurchaseItems => Set<PurchaseItem>();
     public DbSet<PurchaseRequestAuditLog> AuditLogs => Set<PurchaseRequestAuditLog>();
+    public DbSet<Receipt> Receipts => Set<Receipt>();
+    public DbSet<CompanySettings> CompanySettings => Set<CompanySettings>();
+    public DbSet<ReceiptAuditLog> ReceiptAuditLogs => Set<ReceiptAuditLog>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -116,6 +119,62 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.HasOne(a => a.ChangedByUser)
                 .WithMany()
                 .HasForeignKey(a => a.ChangedByUserId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.HasSequence<int>("ReceiptNumberSeq")
+            .StartsAt(1)
+            .IncrementsBy(1);
+
+        modelBuilder.Entity<Receipt>(e =>
+        {
+            e.HasKey(r => r.Id);
+
+            e.Property(r => r.ReceiptNumber)
+                .HasDefaultValueSql("nextval('\"ReceiptNumberSeq\"')");
+
+            e.HasIndex(r => r.ReceiptNumber).IsUnique();
+            e.Property(r => r.Amount).HasColumnType("numeric(12,2)");
+            e.Property(r => r.EmitterName).HasMaxLength(200).IsRequired();
+            e.Property(r => r.DocumentType).HasMaxLength(10).IsRequired();
+            e.Property(r => r.Document).HasMaxLength(18).IsRequired();
+            e.Property(r => r.AmountInWords).HasMaxLength(500).IsRequired();
+            e.Property(r => r.ReferringTo).HasMaxLength(500).IsRequired();
+            e.Property(r => r.IssuedByName).HasMaxLength(200).IsRequired();
+
+            e.HasOne(r => r.IssuedBy)
+                .WithMany()
+                .HasForeignKey(r => r.IssuedById)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<CompanySettings>(e =>
+        {
+            e.HasKey(c => c.Id);
+            e.Property(c => c.CompanyName).HasMaxLength(200);
+            e.Property(c => c.Cnpj).HasMaxLength(18);
+            e.Property(c => c.Cep).HasMaxLength(9);
+            e.Property(c => c.Address).HasMaxLength(300);
+            e.Property(c => c.Number).HasMaxLength(20);
+            e.Property(c => c.Neighborhood).HasMaxLength(100);
+            e.Property(c => c.City).HasMaxLength(100);
+            e.Property(c => c.State).HasMaxLength(2);
+        });
+
+        modelBuilder.Entity<ReceiptAuditLog>(e =>
+        {
+            e.HasKey(l => l.Id);
+            e.Property(l => l.Action).HasMaxLength(10).IsRequired();
+            e.Property(l => l.ActionByName).HasMaxLength(200).IsRequired();
+
+            e.HasOne(l => l.Receipt)
+                .WithMany(r => r.AuditLogs)
+                .HasForeignKey(l => l.ReceiptId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            e.HasOne(l => l.ActionByUser)
+                .WithMany()
+                .HasForeignKey(l => l.ActionByUserId)
                 .OnDelete(DeleteBehavior.Restrict);
         });
     }

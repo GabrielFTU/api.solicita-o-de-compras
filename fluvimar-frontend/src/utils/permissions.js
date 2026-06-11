@@ -1,9 +1,10 @@
 export const PERMS = {
-  CRIAR_SOLIC:    'criar_solicitacao',
-  EXCLUIR_SOLIC:  'excluir_solicitacao',
-  ALTERAR_STATUS: 'alterar_status',
-  EDITAR_COMPRAS: 'editar_compras',
-  GERENCIAR_USR:  'gerenciar_usuarios',
+  CRIAR_SOLIC:       'criar_solicitacao',
+  EXCLUIR_SOLIC:     'excluir_solicitacao',
+  ALTERAR_STATUS:    'alterar_status',
+  EDITAR_COMPRAS:    'editar_compras',
+  GERENCIAR_USR:     'gerenciar_usuarios',
+  GERENCIAR_RECIBOS: 'gerenciar_recibos',
 }
 
 export const PERM_LIST = [
@@ -12,6 +13,7 @@ export const PERM_LIST = [
   { key: 'alterar_status',      label: 'Alterar status e avançar fases' },
   { key: 'editar_compras',      label: 'Editar dados de compra (fornecedor, nº pedido)' },
   { key: 'gerenciar_usuarios',  label: 'Gerenciar usuários e funções' },
+  { key: 'gerenciar_recibos',   label: 'Criar, editar e excluir recibos' },
 ]
 
 export function hasPerm(user, perm) {

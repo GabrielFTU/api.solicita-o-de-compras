@@ -1,0 +1,138 @@
+.page { padding: 1.5rem 2rem; }
+
+/* ── Barra de ações ── */
+.topBar {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+  flex-wrap: wrap;
+}
+.topLeft { display: flex; flex-direction: column; gap: 0.15rem; }
+.voltarLink { font-size: 0.8rem; color: #1a4a8a; text-decoration: none; }
+.voltarLink:hover { text-decoration: underline; }
+.titulo { font-size: 1.4rem; font-weight: 700; color: #111; margin: 0; }
+.topActions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+
+.btnImprimir, .btnEditar, .btnExcluir {
+  padding: 0.42rem 1rem;
+  border-radius: 5px;
+  font-size: 0.83rem;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid transparent;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+}
+.btnImprimir { background: #1a4a8a; color: #fff; }
+.btnImprimir:hover:not(:disabled) { background: #143870; }
+.btnImprimir:disabled { opacity: 0.6; cursor: not-allowed; }
+.btnEditar { background: #f0f4ff; color: #1a4a8a; border-color: #c7d7f5; }
+.btnEditar:hover { background: #dde8ff; }
+.btnExcluir { background: #fff5f5; color: #b91c1c; border-color: #fecaca; }
+.btnExcluir:hover:not(:disabled) { background: #fee2e2; }
+.btnExcluir:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* ── Wrapper do recibo ── */
+.reciboWrap {
+  border: 1.5px solid #222;
+  max-width: 640px;
+  background: #fff;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 0.88rem;
+  color: #111;
+}
+
+/* ── Cabeçalho ── */
+.cab {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.5rem 0.8rem 0.45rem;
+  border-bottom: 1px solid #222;
+}
+.cabEsq {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.logo { height: 24px; object-fit: contain; }   /* levemente menor */
+.cnpjEmpresa { font-size: 0.68rem; color: #666; }
+
+.cabDir {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1px;
+}
+.recTitulo { font-size: 1.05rem; font-weight: 700; letter-spacing: 3px; color: #111; }
+.recNum    { font-size: 0.82rem; font-weight: 700; }
+.recData   { font-size: 0.72rem; color: #555; }
+
+/* ── Campos ── */
+.corpo, .emitente { padding: 0.48rem 0.8rem 0.35rem; }
+
+.campo {
+  display: flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  margin-bottom: 0.42rem;    /* espaçamento uniforme */
+}
+
+.lbl {
+  font-weight: 700;
+  white-space: nowrap;
+  min-width: 112px;
+  font-size: 0.78rem;
+  flex-shrink: 0;
+}
+
+.val {
+  flex: 1;
+  border-bottom: 1px solid #666;
+  padding-bottom: 1px;
+  font-size: 0.82rem;
+  min-height: 1.05em;
+  min-width: 20px;
+}
+
+.inline {
+  white-space: nowrap;
+  font-size: 0.78rem;
+  margin-left: 0.4rem;
+  border-bottom: 1px solid #666;
+  padding-bottom: 1px;
+  flex-shrink: 0;
+}
+
+.italic { font-style: italic; }
+.bold   { font-weight: 700; }
+
+/* ── Separador ── */
+.sep { border: none; border-top: 1px dashed #666; margin: 0; }
+
+/* ── Rodapé ── */
+.rodape {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  padding: 0.5rem 0.8rem 0.6rem;
+  border-top: 1px solid #e5e5e5;
+  margin-top: 0.3rem;
+}
+.rodapeData { font-size: 0.78rem; }
+.assBloco   { text-align: center; }
+.assLinha   { width: 155px; border-top: 1px solid #333; margin-bottom: 3px; }
+.assLabel   { font-size: 0.7rem; color: #555; }
+
+/* ── Meta ── */
+.metaRow {
+  display: flex;
+  gap: 2rem;
+  margin-top: 0.85rem;
+  font-size: 0.78rem;
+  color: #6b7280;
+  flex-wrap: wrap;
+}

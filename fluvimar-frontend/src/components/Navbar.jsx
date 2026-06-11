@@ -7,9 +7,10 @@ export default function Navbar() {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
 
-  const podeNovaSolic  = hasPerm(user, PERMS.CRIAR_SOLIC)
-  const podeVerKanban  = hasPerm(user, PERMS.ALTERAR_STATUS) || hasPerm(user, PERMS.EDITAR_COMPRAS)
-  const isAdmin        = hasPerm(user, PERMS.GERENCIAR_USR)
+  const podeNovaSolic   = hasPerm(user, PERMS.CRIAR_SOLIC)
+  const podeVerKanban   = hasPerm(user, PERMS.ALTERAR_STATUS) || hasPerm(user, PERMS.EDITAR_COMPRAS)
+  const podeVerRecibos  = hasPerm(user, PERMS.GERENCIAR_RECIBOS)
+  const isAdmin         = hasPerm(user, PERMS.GERENCIAR_USR)
 
   function handleLogout() {
     logout()
@@ -37,11 +38,19 @@ export default function Navbar() {
               Nova Solicitação
             </NavLink>
           )}
+          {podeVerRecibos && (
+            <NavLink to="/recibos" className={({ isActive }) => `${styles.navLink} ${isActive ? styles.navLinkActive : ''}`}>
+              Recibos
+            </NavLink>
+          )}
           {isAdmin && (
             <>
               <span className={styles.separator} />
               <NavLink to="/admin/usuarios" className={({ isActive }) => `${styles.navLink} ${styles.navLinkAdmin} ${isActive ? styles.navLinkActive : ''}`}>
                 Usuários
+              </NavLink>
+              <NavLink to="/admin/configuracoes" className={({ isActive }) => `${styles.navLink} ${styles.navLinkAdmin} ${isActive ? styles.navLinkActive : ''}`}>
+                Configurações
               </NavLink>
             </>
           )}

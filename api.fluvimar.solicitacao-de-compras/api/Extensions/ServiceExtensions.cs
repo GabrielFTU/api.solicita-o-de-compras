@@ -37,6 +37,8 @@ public static class ServiceExtensions
         services.AddScoped<IAlmoxarifadoService, AlmoxarifadoService>();
         services.AddScoped<IFuncaoService, FuncaoService>();
         services.AddScoped<IUserService, UserService>();
+        services.AddScoped<IReceiptService, ReceiptService>();
+        services.AddScoped<ICompanySettingsService, CompanySettingsService>();
         services.AddDbContext<AppDbContext>(opt =>
             opt.UseNpgsql(BuildConnectionString()));
 
@@ -75,6 +77,10 @@ public static class ServiceExtensions
                 ctx.User.IsInRole("Admin") ||
                 ctx.User.HasClaim("permission", "alterar_status") ||
                 ctx.User.HasClaim("permission", "editar_compras")));
+
+            opt.AddPolicy("PermGerenciarRecibos", p => p.RequireAssertion(ctx =>
+                ctx.User.IsInRole("Admin") ||
+                ctx.User.HasClaim("permission", "gerenciar_recibos")));
         });
         return services;
     }
