@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import api from '../api/api'
+import { lerRascunho, descartarRascunho } from '../utils/rascunhoSolicitacao'
 import styles from './SolicitacaoList.module.css'
 
 const STATUS_LABEL = {
@@ -97,9 +98,19 @@ export default function SolicitacaoList() {
   const [filtroStatus, setFiltroStatus] = useState([])
   const [view, setView]   = useState(() => localStorage.getItem('fluvimar_view') || 'table')
   const [toast, setToast] = useState(location.state?.toast ?? null)
+  const [rascunho, setRascunho] = useState(() => lerRascunho())
 
   function toggleStatus(st) {
     setFiltroStatus(prev => prev.includes(st) ? prev.filter(s => s !== st) : [...prev, st])
+  }
+
+  function continuarRascunho() {
+    navigate('/nova', { state: { restoreDraft: true } })
+  }
+
+  function descartarRascunhoPendente() {
+    descartarRascunho()
+    setRascunho(null)
   }
 
   useEffect(() => { document.title = 'Solicitações | Fluvimar' }, [])
@@ -146,6 +157,24 @@ export default function SolicitacaoList() {
     <div className={styles.container}>
 
       {toast && <div className={styles.toast}>{toast}</div>}
+
+      {/* Aviso de rascunho pendente */}
+      {rascunho && (
+        <div className={styles.draftBar}>
+          <span className={styles.draftBarBadge}>Rascunho</span>
+          <span className={styles.draftBarText}>
+            Solicitação não finalizada, salva às {new Date(rascunho.savedAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
+          </span>
+          <div className={styles.draftBarActions}>
+            <button type="button" className={styles.draftBarContinue} onClick={continuarRascunho}>
+              Continuar →
+            </button>
+            <button type="button" className={styles.draftBarDiscard} onClick={descartarRascunhoPendente}>
+              Descartar
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Cabeçalho */}
       <div className={styles.header}>

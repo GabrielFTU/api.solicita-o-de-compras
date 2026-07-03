@@ -1,8 +1,10 @@
 import { useState, useEffect, useRef } from 'react'
-import { useNavigate, Navigate } from 'react-router-dom'
+import { useNavigate, useLocation, Navigate } from 'react-router-dom'
 import api from '../api/api'
 import { useAuth } from '../context/AuthContext'
 import { hasPerm, PERMS } from '../utils/permissions'
+import ConfirmModal from '../components/ConfirmModal'
+import { lerRascunho, salvarRascunho, descartarRascunho } from '../utils/rascunhoSolicitacao'
 import styles from './SolicitacaoForm.module.css'
 
 const UNIDADES = ['UN','CX','KG','G','L','ML','M','CM','M2','M3','PC','PR','DZ','PCT','RL','GL','SC','TN']
@@ -185,18 +187,49 @@ function ItemRow({ item, index, onEdit, onRemove }) {
 // ── Página principal ────────────────────────────────
 export default function SolicitacaoForm() {
   const navigate  = useNavigate()
+  const location  = useLocation()
   const { user }  = useAuth()
-  const [almoxarifadoId, setAlmoxarifadoId] = useState('')
+  // Quando o usuário chega pelo aviso de rascunho pendente na lista (location.state.restoreDraft),
+  // os campos já nascem preenchidos com o rascunho — sem precisar confirmar de novo.
+  const autoRestaurar = Boolean(location.state?.restoreDraft)
+  const [almoxarifadoId, setAlmoxarifadoId] = useState(() => autoRestaurar ? (lerRascunho()?.almoxarifadoId || '') : '')
   const [almoxarifados, setAlmoxarifados]   = useState([])
-  const [fornecedor, setFornecedor]         = useState('')
-  const [items, setItems]                   = useState([])
+  const [fornecedor, setFornecedor]         = useState(() => autoRestaurar ? (lerRascunho()?.fornecedor || '') : '')
+  const [items, setItems]                   = useState(() => autoRestaurar ? (lerRascunho()?.items || []) : [])
   const [formItem, setFormItem]             = useState(null)
   const [enviando, setEnviando]             = useState(false)
   const [erro, setErro]                     = useState(null)
+  const [rascunho, setRascunho]             = useState(() => autoRestaurar ? null : lerRascunho())
+  const [showCancelConfirm, setShowCancelConfirm] = useState(false)
+  const [showSubmitConfirm, setShowSubmitConfirm] = useState(false)
 
   useEffect(() => { document.title = 'Nova Solicitação | Fluvimar' }, [])
 
   const canCreate = hasPerm(user, PERMS.CRIAR_SOLIC)
+
+  // Salva automaticamente um rascunho da solicitação em andamento (localStorage),
+  // enquanto o usuário decide o que fazer com um rascunho anterior pendente ele não é sobrescrito.
+  useEffect(() => {
+    if (rascunho) return
+    const temConteudo = almoxarifadoId || fornecedor.trim() || items.length > 0
+    if (!temConteudo) {
+      descartarRascunho()
+      return
+    }
+    salvarRascunho({ almoxarifadoId, fornecedor, items })
+  }, [almoxarifadoId, fornecedor, items, rascunho])
+
+  function restaurarRascunhoPendente() {
+    setAlmoxarifadoId(rascunho.almoxarifadoId || '')
+    setFornecedor(rascunho.fornecedor || '')
+    setItems(rascunho.items || [])
+    setRascunho(null)
+  }
+
+  function descartarRascunhoPendente() {
+    descartarRascunho()
+    setRascunho(null)
+  }
 
   useEffect(() => {
     if (!canCreate) return
@@ -229,9 +262,13 @@ export default function SolicitacaoForm() {
     setFormItem(null)
   }
 
-  async function handleSubmit(e) {
+  function handleSubmit(e) {
     e.preventDefault()
     if (!almoxarifadoId || !fornecedor.trim() || items.length === 0) return
+    setShowSubmitConfirm(true)
+  }
+
+  async function confirmarEnvio() {
     setEnviando(true); setErro(null)
     try {
       const res = await api.post('/api/purchase-requests', {
@@ -246,11 +283,24 @@ export default function SolicitacaoForm() {
           newSystemCode: item.newSystemCode || null,
         })),
       })
+      descartarRascunho()
       const num = res.data?.requestNumber
       navigate('/', { state: { toast: `Solicitação${num ? ` ${num}` : ''} criada com sucesso!` } })
     } catch (err) {
+      setShowSubmitConfirm(false)
       setErro(err.response?.data?.message || err.response?.data?.title || 'Erro ao enviar solicitação.')
     } finally { setEnviando(false) }
+  }
+
+  function descartarSolicitacao() {
+    descartarRascunho()
+    navigate('/')
+  }
+
+  function salvarComoRascunhoESair() {
+    const temConteudo = almoxarifadoId || fornecedor.trim() || items.length > 0
+    if (temConteudo) salvarRascunho({ almoxarifadoId, fornecedor, items })
+    navigate('/', { state: { toast: 'Rascunho salvo. Você pode continuar de onde parou em até 24 horas.' } })
   }
 
   return (
@@ -265,6 +315,20 @@ export default function SolicitacaoForm() {
             <h1 className={styles.pageTitle}>Nova Solicitação de Compra</h1>
           </div>
         </div>
+
+        {/* ── Rascunho salvo ── */}
+        {rascunho && (
+          <div className={styles.draftBanner}>
+            <span className={styles.draftBannerBadge}>Rascunho</span>
+            <span className={styles.draftBannerText}>
+              Salvo às {new Date(rascunho.savedAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}. Deseja continuar de onde parou?
+            </span>
+            <span className={styles.draftBannerActions}>
+              <button type="button" className={styles.draftBtnRestore} onClick={restaurarRascunhoPendente}>Restaurar</button>
+              <button type="button" className={styles.draftBtnDiscard} onClick={descartarRascunhoPendente}>Descartar</button>
+            </span>
+          </div>
+        )}
 
         {/* ── Almoxarifado ── */}
         <div className={styles.fieldSection}>
@@ -409,7 +473,7 @@ export default function SolicitacaoForm() {
 
         {/* ── Rodapé ── */}
         <div className={styles.bottomBar}>
-          <button type="button" className={styles.btnCancel} onClick={() => navigate('/')}>
+          <button type="button" className={styles.btnCancel} onClick={() => setShowCancelConfirm(true)}>
             Cancelar
           </button>
           <div className={styles.submitWrap}>
@@ -433,6 +497,29 @@ export default function SolicitacaoForm() {
         </div>
 
       </form>
+
+      <ConfirmModal
+        open={showCancelConfirm}
+        title="Cancelar solicitação?"
+        message="Você pode salvar os dados preenchidos como rascunho e continuar depois (disponível por 24 horas), ou descartar tudo definitivamente."
+        cancelLabel="Continuar editando"
+        extraLabel="Descartar tudo"
+        confirmLabel="Salvar como rascunho"
+        onCancel={() => setShowCancelConfirm(false)}
+        onExtra={descartarSolicitacao}
+        onConfirm={salvarComoRascunhoESair}
+      />
+
+      <ConfirmModal
+        open={showSubmitConfirm}
+        title="Confirmar solicitação de compra?"
+        message={`Você está enviando ${items.length} ${items.length === 1 ? 'item' : 'itens'} para o fornecedor "${fornecedor.trim()}". Após confirmar, a solicitação será registrada.`}
+        confirmLabel="Confirmar envio"
+        cancelLabel="Voltar"
+        loading={enviando}
+        onConfirm={confirmarEnvio}
+        onCancel={() => setShowSubmitConfirm(false)}
+      />
     </div>
   )
 }

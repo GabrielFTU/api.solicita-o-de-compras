@@ -40,9 +40,16 @@ export default function Login() {
   const navigate = useNavigate()
   const { login } = useAuth()
   const [form, setForm] = useState({ username: '', password: '' })
-  const [erro, setErro] = useState(null)
+  const [erro, setErro] = useState(() => {
+    if (localStorage.getItem('fluvimar_session_expired')) {
+      localStorage.removeItem('fluvimar_session_expired')
+      return 'Sua sessão expirou. Faça login novamente.'
+    }
+    return null
+  })
   const [carregando, setCarregando] = useState(false)
   const [mostrarSenha, setMostrarSenha] = useState(false)
+  const [manterConectado, setManterConectado] = useState(true)
 
   function handleChange(e) {
     setForm(prev => ({ ...prev, [e.target.name]: e.target.value }))
@@ -54,7 +61,7 @@ export default function Login() {
     setErro(null)
     setCarregando(true)
     try {
-      await login(form.username, form.password)
+      await login(form.username, form.password, manterConectado)
       navigate('/')
     } catch {
       setErro('Usuário ou senha incorretos.')
@@ -138,6 +145,15 @@ export default function Login() {
                 </button>
               </div>
             </div>
+
+            <label className={styles.remember}>
+              <input
+                type="checkbox"
+                checked={manterConectado}
+                onChange={e => setManterConectado(e.target.checked)}
+              />
+              Manter conectado por 7 dias
+            </label>
 
             {erro && (
               <div className={styles.erroBox}>

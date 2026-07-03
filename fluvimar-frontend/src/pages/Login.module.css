@@ -29,6 +29,10 @@
   border-radius: 50%;
   filter: blur(72px);
   pointer-events: none;
+  /* Promove a um layer composto próprio: o blur é rasterizado uma vez e o
+     navegador só translada/escala o bitmap a cada frame, em vez de repintar
+     o blur inteiro — isso é o que mais pesava no FPS da tela. */
+  will-change: transform;
 }
 
 .orb1 {
@@ -65,6 +69,7 @@
   border-radius: 50%;
   pointer-events: none;
   border: 1px solid rgba(255, 255, 255, 0.06);
+  will-change: transform;
 }
 
 .ring1 {
@@ -84,6 +89,12 @@
   transform: translate(-50%, -50%);
   border-color: rgba(255, 255, 255, 0.09);
   animation: spinSlow 28s linear infinite reverse;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orb1, .orb2, .orb3, .ring1, .ring2 {
+    animation: none;
+  }
 }
 
 @keyframes drift1 {
@@ -267,6 +278,25 @@
 
 .eyeBtn:hover {
   color: #374151;
+}
+
+/* Manter conectado */
+.remember {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.8rem;
+  color: #4b5563;
+  cursor: pointer;
+  user-select: none;
+  margin-top: -0.3rem;
+}
+
+.remember input {
+  width: 15px;
+  height: 15px;
+  accent-color: #0041b8;
+  cursor: pointer;
 }
 
 /* Erro */
