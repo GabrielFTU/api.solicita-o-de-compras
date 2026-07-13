@@ -81,6 +81,10 @@ public static class ServiceExtensions
             opt.AddPolicy("PermGerenciarRecibos", p => p.RequireAssertion(ctx =>
                 ctx.User.IsInRole("Admin") ||
                 ctx.User.HasClaim("permission", "gerenciar_recibos")));
+
+            opt.AddPolicy("PermExcluirSolicitacao", p => p.RequireAssertion(ctx =>
+                ctx.User.IsInRole("Admin") ||
+                ctx.User.HasClaim("permission", "excluir_solicitacao")));
         });
         return services;
     }

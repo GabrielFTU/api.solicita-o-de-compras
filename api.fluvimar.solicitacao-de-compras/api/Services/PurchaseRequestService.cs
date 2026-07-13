@@ -97,11 +97,11 @@ public class PurchaseRequestService(AppDbContext db) : IPurchaseRequestService
         return ToDto(request);
     }
 
-    public async Task<PurchaseRequestDto> UpdateByRequesterAsync(Guid id, UpdateByRequesterDto dto, Guid userId)
+    public async Task<PurchaseRequestDto> UpdateByRequesterAsync(Guid id, UpdateByRequesterDto dto, Guid userId, bool canEditOthersRequests)
     {
         var request = await FindAsync(id);
 
-        if (request.RequesterId != userId)
+        if (request.RequesterId != userId && !canEditOthersRequests)
             throw new UnauthorizedAccessException("Sem permissão para editar esta solicitação.");
 
         if (!request.CanBeEditedByRequester)
@@ -120,7 +120,10 @@ public class PurchaseRequestService(AppDbContext db) : IPurchaseRequestService
         if (changes.Count == 0)
             throw new InvalidOperationException("Nenhuma alteração detectada. Os dados enviados são idênticos aos atuais.");
 
-        db.AuditLogs.Add(BuildAuditLog(request.Id, userId, request.Requester.Name, dto.Justification, changes));
+        var editor = await db.Users.FindAsync(userId)
+            ?? throw new KeyNotFoundException("Usuário não encontrado.");
+
+        db.AuditLogs.Add(BuildAuditLog(request.Id, userId, editor.Name, dto.Justification, changes));
         await db.SaveChangesAsync();
 
         return ToDto(request);

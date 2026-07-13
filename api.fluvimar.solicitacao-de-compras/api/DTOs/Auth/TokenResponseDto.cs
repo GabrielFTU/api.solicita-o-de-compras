@@ -1,6 +1,7 @@
 namespace PurchaseRequestApi.DTOs.Auth;
 
 public record TokenResponseDto(
+    Guid Id,
     string Token,
     string Name,
     string Username,

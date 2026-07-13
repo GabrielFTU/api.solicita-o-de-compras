@@ -13,6 +13,7 @@ public class PurchaseRequestController(IPurchaseRequestService service) : Contro
 {
     private Guid UserId => Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
     private string UserRole => User.FindFirstValue(ClaimTypes.Role)!;
+    private bool HasPermission(string perm) => User.IsInRole("Admin") || User.HasClaim("permission", perm);
 
     [HttpGet]
     [ProducesResponseType(typeof(PagedResult<PurchaseRequestDto>), StatusCodes.Status200OK)]
@@ -45,7 +46,7 @@ public class PurchaseRequestController(IPurchaseRequestService service) : Contro
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> UpdateByRequester(Guid id, [FromBody] UpdateByRequesterDto dto) =>
-        Ok(await service.UpdateByRequesterAsync(id, dto, UserId));
+        Ok(await service.UpdateByRequesterAsync(id, dto, UserId, HasPermission("editar_solicitacao_terceiros")));
 
     [HttpPatch("{id:guid}/comprador")]
     [Authorize(Policy = "PermAlterarStatus")]
@@ -64,7 +65,7 @@ public class PurchaseRequestController(IPurchaseRequestService service) : Contro
         Ok(await service.ChangeStatusAsync(id, dto, UserId));
 
     [HttpDelete("{id:guid}")]
-    [Authorize(Policy = "PermCriarSolicitacao")]
+    [Authorize(Policy = "PermExcluirSolicitacao")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]

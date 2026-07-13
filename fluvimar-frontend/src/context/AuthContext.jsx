@@ -62,10 +62,11 @@ export function AuthProvider({ children }) {
 
   const login = useCallback(async (username, password, rememberMe = true) => {
     const { data } = await api.post('/api/auth/login', { username, password })
-    // data = TokenResponseDto: { token, name, username, role, expiresAt }
+    // data = TokenResponseDto: { id, token, name, username, role, expiresAt }
     // "Manter conectado" marcado -> localStorage (sobrevive ao fechar o navegador, token válido pelos dias configurados no backend).
     // Desmarcado -> sessionStorage (a sessão termina ao fechar a aba/navegador, mesmo o token ainda sendo válido no servidor).
     const nextUser = {
+      id: data.id,
       name: data.name,
       username: data.username,
       role: data.role,

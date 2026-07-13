@@ -72,6 +72,7 @@ public class AuthService(AppDbContext db, IConfiguration config) : IAuthService
         );
 
         return new TokenResponseDto(
+            Id: user.Id,
             Token: new JwtSecurityTokenHandler().WriteToken(token),
             Name: user.Name,
             Username: user.Username,

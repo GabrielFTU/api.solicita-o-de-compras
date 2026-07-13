@@ -768,13 +768,15 @@ export default function SolicitacaoDetalhe() {
   if (loading) return <p className={styles.info}>Carregando...</p>
   if (erro)    return <p className={styles.erroMsg}>{erro}</p>
 
-  const canCriarSolic   = hasPerm(user, PERMS.CRIAR_SOLIC)
-  const canAlterarStatus = hasPerm(user, PERMS.ALTERAR_STATUS)
-  const canEditarCompras = hasPerm(user, PERMS.EDITAR_COMPRAS)
-  const canEditSol  = canCriarSolic   && s.status === 'Solicitado'
+  const canCriarSolic        = hasPerm(user, PERMS.CRIAR_SOLIC)
+  const canAlterarStatus     = hasPerm(user, PERMS.ALTERAR_STATUS)
+  const canEditarCompras     = hasPerm(user, PERMS.EDITAR_COMPRAS)
+  const canEditarTerceiros   = hasPerm(user, PERMS.EDITAR_SOLIC_TERCEIROS)
+  const isDono      = !!user && s.requesterId === user.id
+  const canEditSol  = canCriarSolic && s.status === 'Solicitado' && (isDono || canEditarTerceiros)
   const canEditComp = (canAlterarStatus || canEditarCompras) && s.status !== 'TotalmenteAtendido'
   const canEdit     = canEditSol || canEditComp
-  const canDelete   = hasPerm(user, PERMS.EXCLUIR_SOLIC) && s.status === 'Solicitado'
+  const canDelete   = hasPerm(user, PERMS.EXCLUIR_SOLIC) && s.status === 'Solicitado' && isDono
   const cls         = STATUS_CLASS[s.status] ?? 'solicitado'
   const hasCompra   = s.items?.some(i => i.supplier || i.orderNumber)
 
