@@ -4,6 +4,7 @@ import api from '../api/api'
 import { useAuth } from '../context/AuthContext'
 import styles from './SolicitacaoDetalhe.module.css'
 import { hasPerm, PERMS } from '../utils/permissions'
+import ConfirmModal from '../components/ConfirmModal'
 
 const STATUS_LABEL = {
   Solicitado:          'Solicitado',
@@ -50,14 +51,12 @@ function InfoRow({ label, value, mono }) {
   )
 }
 
-function QuickStatusChange({ s, onSaved }) {
+function StatusChangeModal({ s, onClose, onSaved }) {
   const [status, setStatus] = useState('')
   const [justification, setJustification] = useState('')
   const [saving, setSaving] = useState(false)
   const [erro, setErro] = useState(null)
   const [justErr, setJustErr] = useState(null)
-
-  if (!s.nextAllowedStatuses?.length) return null
 
   async function handleSave() {
     if (justification.trim().length < 5) {
@@ -70,47 +69,55 @@ function QuickStatusChange({ s, onSaved }) {
         newStatus: status,
         justification,
       })
-      setStatus(''); setJustification(''); setErro(null); setJustErr(null)
       onSaved()
     } catch (err) {
       setErro(err.response?.data?.message || err.response?.data?.title || 'Erro ao salvar.')
-    } finally { setSaving(false) }
+      setSaving(false)
+    }
+  }
+
+  function handleOverlayClick() {
+    if (!saving) onClose()
   }
 
   return (
-    <div className={styles.quickStatus}>
-      <div className={styles.quickStatusRow}>
-        <span className={styles.quickStatusLabel}>Avançar fase:</span>
+    <div className={styles.statusModalOverlay} onClick={handleOverlayClick} role="presentation">
+      <div className={styles.statusModal} onClick={e => e.stopPropagation()} role="dialog" aria-modal="true">
+        <h2 className={styles.statusModalTitle}>Mudar de fase</h2>
+        <p className={styles.statusModalSub}>Selecione a próxima fase de <strong>{s.requestNumber}</strong>.</p>
+
         <div className={styles.statusChips}>
           {s.nextAllowedStatuses.map(st => (
             <label key={st} className={`${styles.statusChip} ${styles[STATUS_CLASS[st] ?? 'solicitado']} ${status === st ? styles.statusChipActive : ''}`}>
-              <input type="radio" name="quickStatus" value={st} checked={status === st} onChange={() => setStatus(st)} className={styles.srOnly} />
+              <input type="radio" name="statusModal" value={st} checked={status === st} onChange={() => setStatus(st)} className={styles.srOnly} />
               {STATUS_LABEL[st] ?? st}
             </label>
           ))}
         </div>
-      </div>
-      {status && (
-        <div className={styles.quickStatusForm}>
-          <textarea
-            className={`${styles.editTextarea} ${justErr ? styles.textareaError : ''}`}
-            value={justification}
-            onChange={e => { setJustification(e.target.value); if (justErr) setJustErr(null) }}
-            onBlur={() => { if (justification.trim().length > 0 && justification.trim().length < 5) setJustErr('Justificativa obrigatória (mínimo 5 caracteres).') }}
-            rows={2}
-            placeholder="Justificativa da mudança (mín. 5 caracteres)"
-            autoFocus
-          />
-          {justErr && <p className={styles.editErro}>{justErr}</p>}
-          {erro   && <p className={styles.editErro}>{erro}</p>}
-          <div className={styles.editActions}>
-            <button type="button" className={styles.btnCancelEdit} onClick={() => { setStatus(''); setJustification(''); setErro(null); setJustErr(null) }}>Cancelar</button>
-            <button type="button" className={styles.btnSaveEdit} onClick={handleSave} disabled={saving}>
-              {saving ? 'Salvando...' : 'Confirmar'}
-            </button>
+
+        {status && (
+          <div className={styles.quickStatusForm}>
+            <textarea
+              className={`${styles.editTextarea} ${justErr ? styles.textareaError : ''}`}
+              value={justification}
+              onChange={e => { setJustification(e.target.value); if (justErr) setJustErr(null) }}
+              onBlur={() => { if (justification.trim().length > 0 && justification.trim().length < 5) setJustErr('Justificativa obrigatória (mínimo 5 caracteres).') }}
+              rows={2}
+              placeholder="Justificativa da mudança (mín. 5 caracteres)"
+              autoFocus
+            />
+            {justErr && <p className={styles.editErro}>{justErr}</p>}
           </div>
+        )}
+        {erro && <p className={styles.editErro}>{erro}</p>}
+
+        <div className={styles.editActions}>
+          <button type="button" className={styles.btnCancelEdit} onClick={onClose} disabled={saving}>Cancelar</button>
+          <button type="button" className={styles.btnSaveEdit} onClick={handleSave} disabled={saving || !status}>
+            {saving ? 'Salvando...' : 'Confirmar'}
+          </button>
         </div>
-      )}
+      </div>
     </div>
   )
 }
@@ -151,7 +158,11 @@ function ItensTable({ items, comCompra = false }) {
               <td className={styles.tdIdx}>{i + 1}</td>
               <td>
                 <span className={styles.itemName}>{item.productName}</span>
-                {item.description && <span className={styles.itemDesc}>{item.description}</span>}
+                {item.description && (
+                  <span className={styles.itemNote}>
+                    <IconNote /> {item.description}
+                  </span>
+                )}
               </td>
               <td className={styles.mono}>{item.oldSystemCode || <span className={styles.dash}>—</span>}</td>
               <td className={styles.mono}>{item.newSystemCode || <span className={styles.dash}>—</span>}</td>
@@ -179,6 +190,35 @@ function IconX() {
   return (
     <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
       <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+    </svg>
+  )
+}
+function IconDots() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+      <circle cx="12" cy="5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="19" r="1.9"/>
+    </svg>
+  )
+}
+function IconArrowRight() {
+  return (
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>
+    </svg>
+  )
+}
+function IconTrash() {
+  return (
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+      <path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/>
+    </svg>
+  )
+}
+function IconNote() {
+  return (
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
     </svg>
   )
 }
@@ -293,7 +333,11 @@ function ItensEditor({ initialItems, isComprador, onChange }) {
                   <td className={styles.tdIdx}>{i + 1}</td>
                   <td>
                     <span className={styles.itemName}>{item.productName}</span>
-                    {item.description && <span className={styles.itemDesc}>{item.description}</span>}
+                    {item.description && (
+                      <span className={styles.itemNote}>
+                        <IconNote /> {item.description}
+                      </span>
+                    )}
                   </td>
                   {isComprador && <td className={styles.mono}>{item.oldSystemCode || <span className={styles.dash}>—</span>}</td>}
                   {isComprador && <td className={styles.mono}>{item.newSystemCode || <span className={styles.dash}>—</span>}</td>}
@@ -343,6 +387,7 @@ function EditSolicitante({ s, onSave, onCancel }) {
   const [saving, setSaving] = useState(false)
   const [erro,   setErro]   = useState(null)
   const [justErr, setJustErr] = useState(null)
+  const [itemCount, setItemCount] = useState((s.items ?? []).length)
   const editItemsRef = useRef(s.items ?? [])
 
   async function handleSubmit(e) {
@@ -390,7 +435,7 @@ function EditSolicitante({ s, onSave, onCancel }) {
         />
       </div>
       <div className={styles.itensEditorWrap}>
-        <ItensEditor initialItems={s.items ?? []} isComprador={false} onChange={items => { editItemsRef.current = items }} />
+        <ItensEditor initialItems={s.items ?? []} isComprador={false} onChange={items => { editItemsRef.current = items; setItemCount(items.length) }} />
       </div>
       <div className={styles.editField}>
         <label className={styles.editLabel}>Justificativa <span className={styles.req}>*</span></label>
@@ -406,7 +451,7 @@ function EditSolicitante({ s, onSave, onCancel }) {
       {erro && <p className={styles.editErro}>{erro}</p>}
       <div className={styles.editActions}>
         <button type="button" className={styles.btnCancelEdit} onClick={onCancel}>Cancelar</button>
-        <button type="submit" className={styles.btnSaveEdit} disabled={saving || editItems.length === 0 || !fornecedor.trim()}>
+        <button type="submit" className={styles.btnSaveEdit} disabled={saving || itemCount === 0 || !fornecedor.trim()}>
           {saving ? 'Salvando...' : 'Salvar alterações'}
         </button>
       </div>
@@ -419,6 +464,7 @@ function EditComprador({ s, onSave, onCancel }) {
   const [saving, setSaving] = useState(false)
   const [erro,   setErro]   = useState(null)
   const [justErr, setJustErr] = useState(null)
+  const [itemCount, setItemCount] = useState((s.items ?? []).length)
   const editItemsRef = useRef(s.items ?? [])
 
   async function handleSubmit(e) {
@@ -453,7 +499,7 @@ function EditComprador({ s, onSave, onCancel }) {
   return (
     <form className={styles.editForm} onSubmit={handleSubmit} noValidate>
       <div className={styles.itensEditorWrap}>
-        <ItensEditor initialItems={s.items ?? []} isComprador={true} onChange={items => { editItemsRef.current = items }} />
+        <ItensEditor initialItems={s.items ?? []} isComprador={true} onChange={items => { editItemsRef.current = items; setItemCount(items.length) }} />
       </div>
       <div className={styles.editField}>
         <label className={styles.editLabel}>Justificativa <span className={styles.req}>*</span></label>
@@ -469,7 +515,7 @@ function EditComprador({ s, onSave, onCancel }) {
       {erro && <p className={styles.editErro}>{erro}</p>}
       <div className={styles.editActions}>
         <button type="button" className={styles.btnCancelEdit} onClick={onCancel}>Cancelar</button>
-        <button type="submit" className={styles.btnSaveEdit} disabled={saving || editItems.length === 0}>
+        <button type="submit" className={styles.btnSaveEdit} disabled={saving || itemCount === 0}>
           {saving ? 'Salvando...' : 'Salvar alterações'}
         </button>
       </div>
@@ -675,6 +721,10 @@ export default function SolicitacaoDetalhe() {
   const [erro,     setErro]     = useState(null)
   const [editMode, setEditMode] = useState(false)
   const [deletandoConf, setDeletandoConf] = useState(false)
+  const [deletando,     setDeletando]     = useState(false)
+  const [menuOpen,        setMenuOpen]        = useState(false)
+  const [statusModalOpen, setStatusModalOpen] = useState(false)
+  const menuRef = useRef(null)
 
   function carregar() {
     setLoading(true)
@@ -685,12 +735,14 @@ export default function SolicitacaoDetalhe() {
   }
 
   async function handleDeletar() {
+    setDeletando(true)
     try {
       await api.delete(`/api/purchase-requests/${id}`)
       navigate('/', { state: { toast: `Pedido ${s.requestNumber} excluído.` } })
     } catch {
       setErro('Erro ao excluir a solicitação.')
       setDeletandoConf(false)
+      setDeletando(false)
     }
   }
 
@@ -698,6 +750,20 @@ export default function SolicitacaoDetalhe() {
   useEffect(() => {
     document.title = s ? `${s.requestNumber} | Fluvimar` : 'Fluvimar — Solicitação de Compras'
   }, [s?.requestNumber])
+
+  useEffect(() => {
+    if (!menuOpen) return
+    function handleClickOutside(e) {
+      if (menuRef.current && !menuRef.current.contains(e.target)) setMenuOpen(false)
+    }
+    function handleEscape(e) { if (e.key === 'Escape') setMenuOpen(false) }
+    document.addEventListener('mousedown', handleClickOutside)
+    document.addEventListener('keydown', handleEscape)
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside)
+      document.removeEventListener('keydown', handleEscape)
+    }
+  }, [menuOpen])
 
   if (loading) return <p className={styles.info}>Carregando...</p>
   if (erro)    return <p className={styles.erroMsg}>{erro}</p>
@@ -733,27 +799,6 @@ export default function SolicitacaoDetalhe() {
           </div>
         </div>
         <div className={styles.headActions}>
-          {canDelete && (
-            deletandoConf ? (
-              <span className={styles.delConfirmBar}>
-                Excluir pedido?{' '}
-                <button className={styles.delYes} onClick={handleDeletar}>Sim</button>
-                {' '}
-                <button className={styles.delNo} onClick={() => setDeletandoConf(false)}>Não</button>
-              </span>
-            ) : (
-              <button className={styles.btnDelete} onClick={() => setDeletandoConf(true)}>
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
-                  <path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/>
-                </svg>
-                Excluir
-              </button>
-            )
-          )}
-          {canEdit && !editMode && (
-            <button className={styles.btnEdit} onClick={() => setEditMode(true)}>Editar itens</button>
-          )}
           <button className={styles.btnPrint} onClick={() => imprimirPedido(s)} title="Imprimir pedido">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
@@ -761,14 +806,55 @@ export default function SolicitacaoDetalhe() {
             </svg>
             Imprimir
           </button>
+
+          {(canAlterarStatus && s.nextAllowedStatuses?.length > 0 || (canEdit && !editMode) || canDelete) && (
+            <div className={styles.menuWrap} ref={menuRef}>
+              <button className={styles.btnMenu} onClick={() => setMenuOpen(o => !o)} title="Mais ações" aria-haspopup="true" aria-expanded={menuOpen}>
+                <IconDots />
+              </button>
+              {menuOpen && (
+                <div className={styles.menuDropdown} role="menu">
+                  {canAlterarStatus && s.nextAllowedStatuses?.length > 0 && (
+                    <button type="button" className={styles.menuItem} role="menuitem" onClick={() => { setStatusModalOpen(true); setMenuOpen(false) }}>
+                      <IconArrowRight /> Mudar de fase
+                    </button>
+                  )}
+                  {canEdit && !editMode && (
+                    <button type="button" className={styles.menuItem} role="menuitem" onClick={() => { setEditMode(true); setMenuOpen(false) }}>
+                      <IconPencil /> Editar itens
+                    </button>
+                  )}
+                  {canDelete && (
+                    <>
+                      {(canAlterarStatus && s.nextAllowedStatuses?.length > 0 || (canEdit && !editMode)) && <div className={styles.menuDivider} />}
+                      <button type="button" className={`${styles.menuItem} ${styles.menuItemDanger}`} role="menuitem" onClick={() => { setDeletandoConf(true); setMenuOpen(false) }}>
+                        <IconTrash /> Excluir
+                      </button>
+                    </>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </div>
 
       <StatusBanner status={s.status} />
 
-      {canAlterarStatus && !editMode && (
-        <QuickStatusChange s={s} onSaved={() => carregar()} />
+      {statusModalOpen && (
+        <StatusChangeModal s={s} onClose={() => setStatusModalOpen(false)} onSaved={() => { setStatusModalOpen(false); carregar() }} />
       )}
+
+      <ConfirmModal
+        open={deletandoConf}
+        title="Excluir solicitação?"
+        message={`O pedido ${s.requestNumber} será excluído permanentemente.`}
+        confirmLabel="Excluir"
+        danger
+        loading={deletando}
+        onConfirm={handleDeletar}
+        onCancel={() => setDeletandoConf(false)}
+      />
 
       {editMode && (
         <div className={styles.editPanel}>
