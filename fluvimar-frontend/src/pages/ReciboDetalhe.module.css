@@ -10,30 +10,8 @@
   flex-wrap: wrap;
 }
 .topLeft { display: flex; flex-direction: column; gap: 0.15rem; }
-.voltarLink { font-size: 0.8rem; color: #1a4a8a; text-decoration: none; }
-.voltarLink:hover { text-decoration: underline; }
 .titulo { font-size: 1.4rem; font-weight: 700; color: #111; margin: 0; }
 .topActions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
-
-.btnImprimir, .btnEditar, .btnExcluir {
-  padding: 0.42rem 1rem;
-  border-radius: 5px;
-  font-size: 0.83rem;
-  font-weight: 600;
-  cursor: pointer;
-  border: 1px solid transparent;
-  text-decoration: none;
-  display: inline-flex;
-  align-items: center;
-}
-.btnImprimir { background: #1a4a8a; color: #fff; }
-.btnImprimir:hover:not(:disabled) { background: #143870; }
-.btnImprimir:disabled { opacity: 0.6; cursor: not-allowed; }
-.btnEditar { background: #f0f4ff; color: #1a4a8a; border-color: #c7d7f5; }
-.btnEditar:hover { background: #dde8ff; }
-.btnExcluir { background: #fff5f5; color: #b91c1c; border-color: #fecaca; }
-.btnExcluir:hover:not(:disabled) { background: #fee2e2; }
-.btnExcluir:disabled { opacity: 0.5; cursor: not-allowed; }
 
 /* ── Wrapper do recibo ── */
 .reciboWrap {

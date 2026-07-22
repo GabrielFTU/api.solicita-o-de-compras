@@ -39,6 +39,11 @@
   color: #374151;
 }
 
+.required {
+  color: #dc2626;
+  margin-left: 0.15rem;
+}
+
 .input {
   padding: 0.55rem 0.75rem;
   border: 1px solid #d1d5db;
@@ -50,7 +55,7 @@
   color: #111827;
   transition: border-color 0.15s;
 }
-.input:focus { border-color: #2563eb; }
+.input:focus { border-color: var(--color-primary); }
 .inputError { border-color: #ef4444 !important; }
 
 .radioGroup {
@@ -74,33 +79,44 @@
   color: #dc2626;
 }
 
+.pedidoDropdown {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  margin-top: 0.25rem;
+  background: #fff;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+  max-height: 220px;
+  overflow-y: auto;
+  z-index: 20;
+}
+
+.pedidoOption {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 0.55rem 0.75rem;
+  border: none;
+  background: none;
+  font-size: 0.85rem;
+  font-family: inherit;
+  color: #111827;
+  cursor: pointer;
+}
+.pedidoOption:hover { background: #f3f4f6; }
+
+.pedidoVazio {
+  padding: 0.55rem 0.75rem;
+  font-size: 0.8rem;
+  color: #9ca3af;
+}
+
 .actions {
   display: flex;
   justify-content: flex-end;
   gap: 0.75rem;
   margin-top: 1.75rem;
 }
-
-.btnCancelar {
-  padding: 0.55rem 1.2rem;
-  background: #f9fafb;
-  border: 1px solid #d1d5db;
-  border-radius: 6px;
-  font-size: 0.875rem;
-  cursor: pointer;
-  color: #374151;
-}
-.btnCancelar:hover { background: #f3f4f6; }
-
-.btnSalvar {
-  padding: 0.55rem 1.4rem;
-  background: #2563eb;
-  color: #fff;
-  border: none;
-  border-radius: 6px;
-  font-size: 0.875rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-.btnSalvar:hover    { background: #1d4ed8; }
-.btnSalvar:disabled { opacity: 0.6; cursor: not-allowed; }

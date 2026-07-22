@@ -1,14 +1,21 @@
 import { useEffect, useState } from 'react'
-import { useParams, useNavigate, Link } from 'react-router-dom'
+import { useParams, useNavigate } from 'react-router-dom'
 import api from '../api/api'
 import { useAuth } from '../context/AuthContext'
 import { hasPerm, PERMS } from '../utils/permissions'
 import RecusarNfeModal from '../components/RecusarNfeModal'
+import ConfirmModal from '../components/ConfirmModal'
+import Toast from '../components/Toast'
+import Button from '../components/Button'
+import Badge from '../components/Badge'
 import styles from './NfeRequestDetalhe.module.css'
 
 const STATUS_LABEL = { Pendente: 'Pendente', Lancado: 'Lançado', Recusado: 'Recusado' }
-const STATUS_CLASS = { Pendente: 'pendente', Lancado: 'lancado', Recusado: 'recusado' }
+const STATUS_TONE  = { Pendente: 'warning', Lancado: 'success', Recusado: 'danger' }
 const PRIORITY_LABEL = { MuitoBaixa: 'Muito baixa', Baixa: 'Baixa', Normal: 'Normal', Alta: 'Alta', Urgente: 'Urgente' }
+
+const ACAO_LABEL = { CREATE: 'Solicitado por', UPDATE: 'Editado por', LANCAR: 'Lançado por', RECUSAR: 'Recusado por', DELETE: 'Excluído por' }
+const ACAO_DOT   = { LANCAR: 'dotSuccess', RECUSAR: 'dotDanger', DELETE: 'dotDanger' }
 
 function InfoRow({ label, value }) {
   if (!value) return null
@@ -29,31 +36,43 @@ export default function NfeRequestDetalhe() {
   const podeProcessar = hasPerm(user, PERMS.LANCAR_NFE)
 
   const [n,           setN]           = useState(null)
+  const [auditLogs,   setAuditLogs]   = useState([])
   const [loading,     setLoading]     = useState(true)
   const [erro,        setErro]        = useState(null)
   const [processando, setProcessando] = useState(false)
   const [recusando,   setRecusando]   = useState(false)
+  const [lancarConf,  setLancarConf]  = useState(false)
+  const [excluirConf, setExcluirConf] = useState(false)
+  const [excluindo,   setExcluindo]   = useState(false)
+  const [acaoErro,    setAcaoErro]    = useState(null)
 
   useEffect(() => { document.title = 'Solicitação de NFE | Fluvimar' }, [])
 
   function carregar() {
     setLoading(true)
-    api.get(`/api/nfe-requests/${id}`)
-      .then(res => setN(res.data))
+    Promise.all([
+      api.get(`/api/nfe-requests/${id}`),
+      api.get(`/api/nfe-requests/${id}/audit`),
+    ])
+      .then(([nRes, auditRes]) => {
+        setN(nRes.data)
+        setAuditLogs([...auditRes.data].reverse())
+      })
       .catch(() => setErro('Erro ao carregar solicitação.'))
       .finally(() => setLoading(false))
   }
 
   useEffect(carregar, [id])
 
-  async function handleLancar() {
-    if (!window.confirm('Confirmar lançamento desta solicitação de NFE?')) return
+  async function confirmarLancar() {
     setProcessando(true)
     try {
       await api.patch(`/api/nfe-requests/${id}/lancar`)
+      setLancarConf(false)
       carregar()
     } catch (err) {
-      alert(err.response?.data?.message || 'Erro ao lançar solicitação.')
+      setAcaoErro(err.response?.data?.message || 'Erro ao lançar solicitação.')
+      setLancarConf(false)
     } finally {
       setProcessando(false)
     }
@@ -65,13 +84,15 @@ export default function NfeRequestDetalhe() {
     carregar()
   }
 
-  async function handleExcluir() {
-    if (!window.confirm('Excluir esta solicitação de NFE? Não pode ser desfeito.')) return
+  async function confirmarExcluir() {
+    setExcluindo(true)
     try {
       await api.delete(`/api/nfe-requests/${id}`)
       navigate('/nfe', { state: { toast: 'Solicitação excluída.' } })
     } catch {
-      alert('Erro ao excluir solicitação.')
+      setAcaoErro('Erro ao excluir solicitação.')
+      setExcluirConf(false)
+      setExcluindo(false)
     }
   }
 
@@ -83,10 +104,8 @@ export default function NfeRequestDetalhe() {
       <div className={styles.card}>
 
         <div className={styles.topRow}>
-          <Link to="/nfe" className={styles.voltar}>← Voltar</Link>
-          <span className={`${styles.badge} ${styles[STATUS_CLASS[n.status] ?? '']}`}>
-            {STATUS_LABEL[n.status] ?? n.status}
-          </span>
+          <Button variant="link" to="/nfe">← Voltar</Button>
+          <Badge tone={STATUS_TONE[n.status] ?? 'neutral'}>{STATUS_LABEL[n.status] ?? n.status}</Badge>
         </div>
 
         <h1 className={styles.titulo}>Solicitação Nº {String(n.nfeRequestNumber).padStart(4, '0')}</h1>
@@ -100,50 +119,47 @@ export default function NfeRequestDetalhe() {
         </dl>
 
         <div className={styles.timeline}>
-          <div className={styles.timelineItem}>
-            <span className={styles.timelineDot} />
-            <div>
-              <p className={styles.timelineText}>Solicitado por <strong>{n.requestedByName}</strong></p>
-              <p className={styles.timelineMeta}>{new Date(n.createdAt).toLocaleString('pt-BR')}</p>
-            </div>
-          </div>
-
-          {n.status === 'Lancado' && (
-            <div className={styles.timelineItem}>
-              <span className={`${styles.timelineDot} ${styles.dotSuccess}`} />
-              <div>
-                <p className={styles.timelineText}>Lançado por <strong>{n.processedByName}</strong></p>
-                <p className={styles.timelineMeta}>{new Date(n.processedAt).toLocaleString('pt-BR')}</p>
+          {auditLogs.map(log => {
+            const justificativa = log.changes?.find(c => c.field === 'Justificativa')?.newValue
+            const outrasMudancas = log.changes?.filter(c => c.field !== 'Justificativa' && c.field !== 'Status') ?? []
+            return (
+              <div className={styles.timelineItem} key={log.id}>
+                <span className={`${styles.timelineDot} ${styles[ACAO_DOT[log.action]] ?? ''}`} />
+                <div>
+                  <p className={styles.timelineText}>
+                    {ACAO_LABEL[log.action] ?? log.action} <strong>{log.actionByName}</strong>
+                  </p>
+                  <p className={styles.timelineMeta}>{new Date(log.occurredAt).toLocaleString('pt-BR')}</p>
+                  {justificativa && <p className={styles.motivo}>Motivo: {justificativa}</p>}
+                  {outrasMudancas.length > 0 && (
+                    <ul className={styles.changesList}>
+                      {outrasMudancas.map((c, i) => (
+                        <li key={i}>{c.field}: {c.oldValue ?? '—'} → {c.newValue ?? '—'}</li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
               </div>
-            </div>
-          )}
-
-          {n.status === 'Recusado' && (
-            <div className={styles.timelineItem}>
-              <span className={`${styles.timelineDot} ${styles.dotDanger}`} />
-              <div>
-                <p className={styles.timelineText}>Recusado por <strong>{n.processedByName}</strong></p>
-                <p className={styles.timelineMeta}>{new Date(n.processedAt).toLocaleString('pt-BR')}</p>
-                <p className={styles.motivo}>Motivo: {n.justificativaRecusa}</p>
-              </div>
-            </div>
-          )}
+            )
+          })}
         </div>
 
-        {n.status === 'Pendente' && (
+        {(n.status === 'Pendente' || n.status === 'Recusado') && (
           <div className={styles.actions}>
             {podeCriar && (
               <>
-                <button className={styles.btnSecundario} onClick={() => navigate(`/nfe/${id}/editar`)}>Editar</button>
-                <button className={styles.btnPerigo} onClick={handleExcluir}>Excluir</button>
+                <Button variant="secondary" onClick={() => navigate(`/nfe/${id}/editar`)}>
+                  {n.status === 'Recusado' ? 'Editar e reenviar' : 'Editar'}
+                </Button>
+                <Button variant="danger" onClick={() => setExcluirConf(true)}>Excluir</Button>
               </>
             )}
-            {podeProcessar && (
+            {podeProcessar && n.status === 'Pendente' && (
               <>
-                <button className={styles.btnPerigo} onClick={() => setRecusando(true)}>Recusar</button>
-                <button className={styles.btnPrimario} disabled={processando} onClick={handleLancar}>
+                <Button variant="danger" onClick={() => setRecusando(true)}>Recusar</Button>
+                <Button variant="primary" disabled={processando} onClick={() => setLancarConf(true)}>
                   {processando ? 'Lançando...' : 'Lançar'}
-                </button>
+                </Button>
               </>
             )}
           </div>
@@ -158,6 +174,29 @@ export default function NfeRequestDetalhe() {
           onConfirm={handleRecusarConfirm}
         />
       )}
+
+      <ConfirmModal
+        open={lancarConf}
+        title="Confirmar lançamento?"
+        message="Confirmar lançamento desta solicitação de NFE?"
+        confirmLabel="Lançar"
+        loading={processando}
+        onConfirm={confirmarLancar}
+        onCancel={() => setLancarConf(false)}
+      />
+
+      <ConfirmModal
+        open={excluirConf}
+        title="Excluir solicitação?"
+        message="Excluir esta solicitação de NFE? Não pode ser desfeito."
+        confirmLabel="Excluir"
+        danger
+        loading={excluindo}
+        onConfirm={confirmarExcluir}
+        onCancel={() => setExcluirConf(false)}
+      />
+
+      <Toast message={acaoErro} tone="error" onClose={() => setAcaoErro(null)} />
     </div>
   )
 }

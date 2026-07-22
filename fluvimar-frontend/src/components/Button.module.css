@@ -61,6 +61,8 @@
 .tonePrimary:hover:not(:disabled) { background: var(--color-primary-soft); }
 .toneDanger { color: var(--tone-danger-solid); }
 .toneDanger:hover:not(:disabled) { background: var(--tone-danger-bg); }
+.toneNeutral { color: #6b7280; }
+.toneNeutral:hover:not(:disabled) { color: #111827; background: transparent; }
 
 /* ── Loading spinner ── */
 .spinner {

@@ -117,8 +117,8 @@ public class NfeRequestService(AppDbContext db) : INfeRequestService
     public async Task DeleteAsync(Guid id, Guid userId)
     {
         var nfeRequest = await FindAsync(id);
-        if (nfeRequest.Status != NfeStatus.Pendente)
-            throw new InvalidOperationException("Só é possível excluir solicitações pendentes.");
+        if (nfeRequest.Status != NfeStatus.Pendente && nfeRequest.Status != NfeStatus.Recusado)
+            throw new InvalidOperationException("Só é possível excluir solicitações pendentes ou recusadas.");
 
         var user = await db.Users.FindAsync(userId)
             ?? throw new KeyNotFoundException("Usuário não encontrado.");
@@ -152,11 +152,11 @@ public class NfeRequestService(AppDbContext db) : INfeRequestService
         var user = await db.Users.FindAsync(userId)
             ?? throw new KeyNotFoundException("Usuário não encontrado.");
 
-        var change = nfeRequest.Recusar(userId, user.Name, dto.Justificativa);
+        var changes = nfeRequest.Recusar(userId, user.Name, dto.Justificativa);
 
         db.NfeRequestAuditLogs.Add(NfeRequestAuditLog.Create(
             nfeRequest.Id, userId, user.Name, "RECUSAR",
-            JsonSerializer.Serialize(new[] { change })));
+            JsonSerializer.Serialize(changes)));
 
         await db.SaveChangesAsync();
         return ToDto(nfeRequest);

@@ -62,10 +62,20 @@ public sealed class NfeRequest
         NfeTipoLancamento tipoLancamento, string? nfeNumero, string fornecedor,
         NfePriority prioridade, Guid? purchaseRequestId, string? purchaseRequestNumber)
     {
-        if (Status != NfeStatus.Pendente)
-            throw new InvalidOperationException("Só é possível editar solicitações pendentes.");
+        if (Status != NfeStatus.Pendente && Status != NfeStatus.Recusado)
+            throw new InvalidOperationException("Só é possível editar solicitações pendentes ou recusadas.");
 
         var changes = new List<FieldChange>();
+
+        if (Status == NfeStatus.Recusado)
+        {
+            changes.Add(new FieldChange("Status", Status.ToString(), NfeStatus.Pendente.ToString()));
+            Status              = NfeStatus.Pendente;
+            JustificativaRecusa = null;
+            ProcessedById       = null;
+            ProcessedByName     = null;
+            ProcessedAt         = null;
+        }
 
         if (TipoLancamento != tipoLancamento)
         {
@@ -114,18 +124,23 @@ public sealed class NfeRequest
         return change;
     }
 
-    public FieldChange Recusar(Guid userId, string userName, string justificativa)
+    public List<FieldChange> Recusar(Guid userId, string userName, string justificativa)
     {
         if (Status != NfeStatus.Pendente)
             throw new InvalidOperationException("Esta solicitação já foi processada.");
 
-        var change = new FieldChange("Status", Status.ToString(), NfeStatus.Recusado.ToString());
+        var justificativaTrim = justificativa.Trim();
+        var changes = new List<FieldChange>
+        {
+            new("Status", Status.ToString(), NfeStatus.Recusado.ToString()),
+            new("Justificativa", null, justificativaTrim),
+        };
         Status               = NfeStatus.Recusado;
-        JustificativaRecusa  = justificativa.Trim();
+        JustificativaRecusa  = justificativaTrim;
         ProcessedById        = userId;
         ProcessedByName      = userName;
         ProcessedAt          = DateTime.UtcNow;
         UpdatedAt            = DateTime.UtcNow;
-        return change;
+        return changes;
     }
 }

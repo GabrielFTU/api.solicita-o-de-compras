@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import Button from './Button'
 import styles from './RecusarNfeModal.module.css'
 
 export default function RecusarNfeModal({ numero, onClose, onConfirm }) {
@@ -43,10 +44,8 @@ export default function RecusarNfeModal({ numero, onClose, onConfirm }) {
         {erro && <p className={styles.erro}>{erro}</p>}
 
         <div className={styles.actions}>
-          <button type="button" className={styles.btnCancel} onClick={onClose} disabled={saving}>Cancelar</button>
-          <button type="button" className={styles.btnConfirm} onClick={handleConfirm} disabled={saving}>
-            {saving ? 'Recusando...' : 'Recusar'}
-          </button>
+          <Button variant="secondary" onClick={onClose} disabled={saving}>Cancelar</Button>
+          <Button variant="danger-solid" onClick={handleConfirm} loading={saving}>Recusar</Button>
         </div>
       </div>
     </div>

@@ -1,12 +1,52 @@
 import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useLocation, useNavigate, Navigate } from 'react-router-dom'
 import api from '../api/api'
 import { useAuth } from '../context/AuthContext'
 import { hasPerm, PERMS } from '../utils/permissions'
 import RecusarNfeModal from '../components/RecusarNfeModal'
+import ConfirmModal from '../components/ConfirmModal'
+import Toast from '../components/Toast'
 import Button from '../components/Button'
 import Badge from '../components/Badge'
 import styles from './NfeRequests.module.css'
+
+function IconDots() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+      <circle cx="12" cy="5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="19" r="1.9"/>
+    </svg>
+  )
+}
+function IconCheck() {
+  return (
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <polyline points="20 6 9 17 4 12"/>
+    </svg>
+  )
+}
+function IconX() {
+  return (
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+    </svg>
+  )
+}
+function IconPencil() {
+  return (
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/>
+    </svg>
+  )
+}
+function IconTrash() {
+  return (
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+      <path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/>
+    </svg>
+  )
+}
 
 const STATUS_LABEL = { Pendente: 'Pendente', Lancado: 'Lançado', Recusado: 'Recusado' }
 const STATUS_TONE  = { Pendente: 'warning', Lancado: 'success', Recusado: 'danger' }
@@ -39,9 +79,42 @@ export default function NfeRequests() {
   const [tab,        setTab]        = useState(podeVerTodas ? '' : 'Lancado')
   const [processando,setProcessando]= useState(null)
   const [recusando,  setRecusando]  = useState(null)
+  const [lancarConf, setLancarConf] = useState(null)
+  const [excluirConf,setExcluirConf]= useState(null)
+  const [excluindo,  setExcluindo]  = useState(false)
+  const [acaoErro,   setAcaoErro]   = useState(null)
   const [toast,      setToast]      = useState(location.state?.toast ?? null)
+  const [openMenuId, setOpenMenuId] = useState(null)
+  const [menuPos,    setMenuPos]    = useState(null)
 
   useEffect(() => { document.title = 'Lançamento de NFE | Fluvimar' }, [])
+
+  function toggleMenu(e, id) {
+    if (openMenuId === id) { setOpenMenuId(null); setMenuPos(null); return }
+    const rect = e.currentTarget.getBoundingClientRect()
+    setMenuPos({ top: rect.bottom + 6, right: window.innerWidth - rect.right })
+    setOpenMenuId(id)
+  }
+
+  function closeMenu() { setOpenMenuId(null); setMenuPos(null) }
+
+  useEffect(() => {
+    if (!openMenuId) return
+    function handleClickOutside(e) {
+      if (!e.target.closest(`[data-menu-id="${openMenuId}"]`)) closeMenu()
+    }
+    function handleEscape(e) { if (e.key === 'Escape') closeMenu() }
+    document.addEventListener('mousedown', handleClickOutside)
+    document.addEventListener('keydown', handleEscape)
+    window.addEventListener('scroll', closeMenu, true)
+    window.addEventListener('resize', closeMenu)
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside)
+      document.removeEventListener('keydown', handleEscape)
+      window.removeEventListener('scroll', closeMenu, true)
+      window.removeEventListener('resize', closeMenu)
+    }
+  }, [openMenuId])
 
   useEffect(() => {
     if (!toast) return
@@ -60,15 +133,22 @@ export default function NfeRequests() {
 
   useEffect(carregar, [tab])
 
-  async function handleLancar(e, n) {
+  function pedirLancar(e, n) {
     e.stopPropagation()
-    if (!window.confirm(`Confirmar lançamento da solicitação Nº ${String(n.nfeRequestNumber).padStart(4, '0')}?`)) return
+    closeMenu()
+    setLancarConf(n)
+  }
+
+  async function confirmarLancar() {
+    const n = lancarConf
     setProcessando(n.id)
     try {
       await api.patch(`/api/nfe-requests/${n.id}/lancar`)
+      setLancarConf(null)
       carregar()
     } catch (err) {
-      alert(err.response?.data?.message || 'Erro ao lançar solicitação.')
+      setAcaoErro(err.response?.data?.message || 'Erro ao lançar solicitação.')
+      setLancarConf(null)
     } finally {
       setProcessando(null)
     }
@@ -80,14 +160,23 @@ export default function NfeRequests() {
     carregar()
   }
 
-  async function handleExcluir(e, n) {
+  function pedirExcluir(e, n) {
     e.stopPropagation()
-    if (!window.confirm(`Excluir solicitação Nº ${String(n.nfeRequestNumber).padStart(4, '0')}? Não pode ser desfeito.`)) return
+    closeMenu()
+    setExcluirConf(n)
+  }
+
+  async function confirmarExcluir() {
+    const n = excluirConf
+    setExcluindo(true)
     try {
       await api.delete(`/api/nfe-requests/${n.id}`)
       setItens(prev => prev.filter(x => x.id !== n.id))
+      setExcluirConf(null)
     } catch {
-      alert('Erro ao excluir solicitação.')
+      setAcaoErro('Erro ao excluir solicitação.')
+    } finally {
+      setExcluindo(false)
     }
   }
 
@@ -151,31 +240,67 @@ export default function NfeRequests() {
                   <td className={styles.muted}>{new Date(n.createdAt).toLocaleString('pt-BR')}</td>
                   <td>{n.tipoLancamento === 'Nfe' ? `NFE ${n.nfeNumero ?? ''}` : 'Outro'}</td>
                   <td>{n.fornecedor}</td>
-                  <td><Badge label={PRIORITY_LABEL[n.prioridade] ?? n.prioridade} cls={n.prioridade} map={PRIORITY_CLASS} /></td>
+                  <td>
+                    <Badge tone={PRIORITY_TONE[n.prioridade] ?? 'neutral'} solid={n.prioridade === 'Urgente'}>
+                      {PRIORITY_LABEL[n.prioridade] ?? n.prioridade}
+                    </Badge>
+                  </td>
                   <td className={styles.muted}>{n.purchaseRequestNumber ?? '—'}</td>
-                  <td><Badge label={STATUS_LABEL[n.status] ?? n.status} cls={n.status} map={STATUS_CLASS} /></td>
+                  <td>
+                    <Badge tone={STATUS_TONE[n.status] ?? 'neutral'}>{STATUS_LABEL[n.status] ?? n.status}</Badge>
+                  </td>
                   <td className={styles.muted}>{n.requestedByName}</td>
                   <td className={styles.acoes} onClick={e => e.stopPropagation()}>
-                    {n.status === 'Pendente' && podeProcessar && (
-                      <>
-                        <button className={styles.link} disabled={processando === n.id} onClick={e => handleLancar(e, n)}>
-                          {processando === n.id ? '...' : 'Lançar'}
-                        </button>
-                        <button className={`${styles.link} ${styles.linkPerigo}`} onClick={e => { e.stopPropagation(); setRecusando(n) }}>
-                          Recusar
-                        </button>
-                      </>
-                    )}
-                    {n.status === 'Pendente' && podeCriar && (
-                      <>
-                        <button className={styles.link} onClick={e => { e.stopPropagation(); navigate(`/nfe/${n.id}/editar`) }}>
-                          Editar
-                        </button>
-                        <button className={`${styles.link} ${styles.linkPerigo}`} onClick={e => handleExcluir(e, n)}>
-                          Excluir
-                        </button>
-                      </>
-                    )}
+                    {(() => {
+                      const podeLancarOuRecusar = n.status === 'Pendente' && podeProcessar
+                      const podeEditarOuExcluir = (n.status === 'Pendente' || n.status === 'Recusado') && podeCriar
+                      if (!podeLancarOuRecusar && !podeEditarOuExcluir) return null
+                      return (
+                        <div className={styles.menuWrap} data-menu-id={n.id}>
+                          <button
+                            type="button"
+                            className={styles.btnMenu}
+                            onClick={e => toggleMenu(e, n.id)}
+                            title="Mais ações"
+                            aria-haspopup="true"
+                            aria-expanded={openMenuId === n.id}
+                          >
+                            <IconDots />
+                          </button>
+                          {openMenuId === n.id && menuPos && createPortal(
+                            <div
+                              className={styles.menuDropdown}
+                              data-menu-id={n.id}
+                              style={{ position: 'fixed', top: menuPos.top, right: menuPos.right }}
+                              role="menu"
+                            >
+                              {podeLancarOuRecusar && (
+                                <button type="button" className={styles.menuItem} role="menuitem" disabled={processando === n.id} onClick={e => pedirLancar(e, n)}>
+                                  <IconCheck /> {processando === n.id ? 'Lançando...' : 'Lançar'}
+                                </button>
+                              )}
+                              {podeLancarOuRecusar && (
+                                <button type="button" className={styles.menuItem} role="menuitem" onClick={() => { setRecusando(n); closeMenu() }}>
+                                  <IconX /> Recusar
+                                </button>
+                              )}
+                              {podeLancarOuRecusar && podeEditarOuExcluir && <div className={styles.menuDivider} />}
+                              {podeEditarOuExcluir && (
+                                <button type="button" className={styles.menuItem} role="menuitem" onClick={() => { closeMenu(); navigate(`/nfe/${n.id}/editar`) }}>
+                                  <IconPencil /> {n.status === 'Recusado' ? 'Editar e reenviar' : 'Editar'}
+                                </button>
+                              )}
+                              {podeEditarOuExcluir && (
+                                <button type="button" className={`${styles.menuItem} ${styles.menuItemDanger}`} role="menuitem" onClick={e => pedirExcluir(e, n)}>
+                                  <IconTrash /> Excluir
+                                </button>
+                              )}
+                            </div>,
+                            document.body
+                          )}
+                        </div>
+                      )
+                    })()}
                   </td>
                 </tr>
               ))}
@@ -191,6 +316,29 @@ export default function NfeRequests() {
           onConfirm={handleRecusarConfirm}
         />
       )}
+
+      <ConfirmModal
+        open={!!lancarConf}
+        title="Confirmar lançamento?"
+        message={lancarConf && `Confirmar lançamento da solicitação Nº ${String(lancarConf.nfeRequestNumber).padStart(4, '0')}?`}
+        confirmLabel="Lançar"
+        loading={!!processando}
+        onConfirm={confirmarLancar}
+        onCancel={() => setLancarConf(null)}
+      />
+
+      <ConfirmModal
+        open={!!excluirConf}
+        title="Excluir solicitação?"
+        message={excluirConf && `Excluir solicitação Nº ${String(excluirConf.nfeRequestNumber).padStart(4, '0')}? Não pode ser desfeito.`}
+        confirmLabel="Excluir"
+        danger
+        loading={excluindo}
+        onConfirm={confirmarExcluir}
+        onCancel={() => setExcluirConf(null)}
+      />
+
+      <Toast message={acaoErro} tone="error" onClose={() => setAcaoErro(null)} />
 
     </div>
   )

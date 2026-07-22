@@ -5,6 +5,9 @@ import { useAuth } from '../context/AuthContext'
 import styles from './SolicitacaoDetalhe.module.css'
 import { hasPerm, PERMS } from '../utils/permissions'
 import ConfirmModal from '../components/ConfirmModal'
+import Toast from '../components/Toast'
+import Button from '../components/Button'
+import Badge from '../components/Badge'
 
 const STATUS_LABEL = {
   Solicitado:          'Solicitado',
@@ -15,21 +18,28 @@ const STATUS_LABEL = {
   EntregueNaoConforme: 'Não Conforme',
   TotalmenteAtendido:  'Atendido',
 }
-const STATUS_CLASS = {
-  Solicitado:          'solicitado',
-  EmCotacao:           'emCotacao',
-  AguardandoEntrega:   'aguardando',
-  EntregueOk:          'entregueOk',
-  EntregueParcia:      'parcial',
-  EntregueNaoConforme: 'naoConforme',
-  TotalmenteAtendido:  'atendido',
+const STATUS_TONE = {
+  Solicitado:          'info',
+  EmCotacao:           'warning',
+  AguardandoEntrega:   'violet',
+  EntregueOk:          'success',
+  EntregueParcia:      'orange',
+  EntregueNaoConforme: 'danger',
+  TotalmenteAtendido:  'success',
 }
 
 function StatusBanner({ status }) {
-  const cls   = STATUS_CLASS[status] ?? 'solicitado'
+  const tone  = STATUS_TONE[status] ?? 'neutral'
   const label = STATUS_LABEL[status] ?? status
   return (
-    <div className={`${styles.statusBanner} ${styles[`banner_${cls}`]}`}>
+    <div
+      className={styles.statusBanner}
+      style={{
+        background: `var(--tone-${tone}-bg)`,
+        color: `var(--tone-${tone}-text)`,
+        borderColor: `var(--tone-${tone}-border)`,
+      }}
+    >
       <span className={styles.bannerDot} />
       <div>
         <span className={styles.bannerMeta}>Status atual do pedido</span>
@@ -87,12 +97,23 @@ function StatusChangeModal({ s, onClose, onSaved }) {
         <p className={styles.statusModalSub}>Selecione a próxima fase de <strong>{s.requestNumber}</strong>.</p>
 
         <div className={styles.statusChips}>
-          {s.nextAllowedStatuses.map(st => (
-            <label key={st} className={`${styles.statusChip} ${styles[STATUS_CLASS[st] ?? 'solicitado']} ${status === st ? styles.statusChipActive : ''}`}>
-              <input type="radio" name="statusModal" value={st} checked={status === st} onChange={() => setStatus(st)} className={styles.srOnly} />
-              {STATUS_LABEL[st] ?? st}
-            </label>
-          ))}
+          {s.nextAllowedStatuses.map(st => {
+            const tone = STATUS_TONE[st] ?? 'neutral'
+            return (
+              <label
+                key={st}
+                className={`${styles.statusChip} ${status === st ? styles.statusChipActive : ''}`}
+                style={{
+                  background: `var(--tone-${tone}-bg)`,
+                  color: `var(--tone-${tone}-text)`,
+                  borderColor: `var(--tone-${tone}-border)`,
+                }}
+              >
+                <input type="radio" name="statusModal" value={st} checked={status === st} onChange={() => setStatus(st)} className={styles.srOnly} />
+                {STATUS_LABEL[st] ?? st}
+              </label>
+            )
+          })}
         </div>
 
         {status && (
@@ -112,10 +133,10 @@ function StatusChangeModal({ s, onClose, onSaved }) {
         {erro && <p className={styles.editErro}>{erro}</p>}
 
         <div className={styles.editActions}>
-          <button type="button" className={styles.btnCancelEdit} onClick={onClose} disabled={saving}>Cancelar</button>
-          <button type="button" className={styles.btnSaveEdit} onClick={handleSave} disabled={saving || !status}>
-            {saving ? 'Salvando...' : 'Confirmar'}
-          </button>
+          <Button variant="link" tone="neutral" onClick={onClose} disabled={saving}>Cancelar</Button>
+          <Button variant="primary" onClick={handleSave} disabled={!status} loading={saving}>
+            Confirmar
+          </Button>
         </div>
       </div>
     </div>
@@ -271,8 +292,8 @@ function ItemEditRow({ item, isComprador, onSave, onCancel }) {
           </>}
         </div>
         <div className={styles.itemEditActions}>
-          <button type="button" className={styles.btnConfirmItem} onClick={() => onSave(f)} disabled={!valido}>Salvar item</button>
-          <button type="button" className={styles.btnCancelItem} onClick={onCancel}>Cancelar</button>
+          <Button variant="primary" size="sm" onClick={() => onSave(f)} disabled={!valido}>Salvar item</Button>
+          <Button variant="link" tone="neutral" size="sm" onClick={onCancel}>Cancelar</Button>
         </div>
       </td>
     </tr>
@@ -356,12 +377,12 @@ function ItensEditor({ initialItems, isComprador, onChange }) {
                   {showCompraCol && <td className={styles.muted}>{item.supplier || <span className={styles.dash}>—</span>}</td>}
                   {showCompraCol && <td className={styles.mono}>{item.orderNumber || <span className={styles.dash}>—</span>}</td>}
                   <td className={styles.tdRowActions}>
-                    <button type="button" className={styles.rowBtn} onClick={() => setEditIdx(i)} disabled={editIdx !== null} title="Editar campos do item">
+                    <Button variant="link" size="sm" className={styles.rowBtn} onClick={() => setEditIdx(i)} disabled={editIdx !== null} title="Editar campos do item">
                       <IconPencil />
-                    </button>
-                    <button type="button" className={`${styles.rowBtn} ${styles.rowBtnDel}`} onClick={() => removeItem(i)} disabled={editIdx !== null} title="Remover item">
+                    </Button>
+                    <Button variant="link" tone="danger" size="sm" className={styles.rowBtn} onClick={() => removeItem(i)} disabled={editIdx !== null} title="Remover item">
                       <IconX />
-                    </button>
+                    </Button>
                   </td>
                 </tr>
               )
@@ -373,9 +394,9 @@ function ItensEditor({ initialItems, isComprador, onChange }) {
         </tbody>
       </table>
       {editIdx === null && (
-        <button type="button" className={styles.addItemBtn} onClick={() => setEditIdx('new')}>
+        <Button variant="link" className={styles.addItemBtn} onClick={() => setEditIdx('new')}>
           + Adicionar item
-        </button>
+        </Button>
       )}
     </div>
   )
@@ -450,10 +471,10 @@ function EditSolicitante({ s, onSave, onCancel }) {
       </div>
       {erro && <p className={styles.editErro}>{erro}</p>}
       <div className={styles.editActions}>
-        <button type="button" className={styles.btnCancelEdit} onClick={onCancel}>Cancelar</button>
-        <button type="submit" className={styles.btnSaveEdit} disabled={saving || itemCount === 0 || !fornecedor.trim()}>
-          {saving ? 'Salvando...' : 'Salvar alterações'}
-        </button>
+        <Button variant="link" tone="neutral" onClick={onCancel}>Cancelar</Button>
+        <Button variant="primary" type="submit" disabled={itemCount === 0 || !fornecedor.trim()} loading={saving}>
+          Salvar alterações
+        </Button>
       </div>
     </form>
   )
@@ -514,10 +535,10 @@ function EditComprador({ s, onSave, onCancel }) {
       </div>
       {erro && <p className={styles.editErro}>{erro}</p>}
       <div className={styles.editActions}>
-        <button type="button" className={styles.btnCancelEdit} onClick={onCancel}>Cancelar</button>
-        <button type="submit" className={styles.btnSaveEdit} disabled={saving || itemCount === 0}>
-          {saving ? 'Salvando...' : 'Salvar alterações'}
-        </button>
+        <Button variant="link" tone="neutral" onClick={onCancel}>Cancelar</Button>
+        <Button variant="primary" type="submit" disabled={itemCount === 0} loading={saving}>
+          Salvar alterações
+        </Button>
       </div>
     </form>
   )
@@ -532,12 +553,12 @@ function imprimirPedido(s) {
   }
   const COLORS = {
     Solicitado:          'background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe',
-    EmCotacao:           'background:#fef9ec;color:#92400e;border:1px solid #fde68a',
-    AguardandoEntrega:   'background:#f5f3ff;color:#5b21b6;border:1px solid #ddd6fe',
-    EntregueOk:          'background:#ecfdf5;color:#065f46;border:1px solid #6ee7b7',
-    EntregueParcia:      'background:#fff7ed;color:#9a3412;border:1px solid #fed7aa',
-    EntregueNaoConforme: 'background:#fef2f2;color:#991b1b;border:1px solid #fca5a5',
-    TotalmenteAtendido:  'background:#f0fdf4;color:#166534;border:1px solid #86efac',
+    EmCotacao:           'background:#fef3c7;color:#78350f;border:1px solid #fcd34d',
+    AguardandoEntrega:   'background:#ede9fe;color:#4c1d95;border:1px solid #c4b5fd',
+    EntregueOk:          'background:#dcfce7;color:#14532d;border:1px solid #86efac',
+    EntregueParcia:      'background:#ffedd5;color:#7c2d12;border:1px solid #fdba74',
+    EntregueNaoConforme: 'background:#fee2e2;color:#7f1d1d;border:1px solid #fca5a5',
+    TotalmenteAtendido:  'background:#dcfce7;color:#14532d;border:1px solid #86efac',
   }
 
   const esc = v => String(v ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
@@ -706,10 +727,11 @@ tbody tr:nth-child(even) td{background:#f8faff}
 </body></html>`
 
   const w = window.open('', '_blank', 'width=960,height=800,scrollbars=yes')
-  if (!w) { alert('Permita pop-ups para visualizar a impressão.'); return }
+  if (!w) return false
   w.document.write(html)
   w.document.close()
   w.focus()
+  return true
 }
 
 export default function SolicitacaoDetalhe() {
@@ -724,6 +746,7 @@ export default function SolicitacaoDetalhe() {
   const [deletando,     setDeletando]     = useState(false)
   const [menuOpen,        setMenuOpen]        = useState(false)
   const [statusModalOpen, setStatusModalOpen] = useState(false)
+  const [printErro,       setPrintErro]       = useState(null)
   const menuRef = useRef(null)
 
   function carregar() {
@@ -777,21 +800,20 @@ export default function SolicitacaoDetalhe() {
   const canEditComp = (canAlterarStatus || canEditarCompras) && (s.status === 'Solicitado' || s.status === 'EmCotacao')
   const canEdit     = canEditSol || canEditComp
   const canDelete   = hasPerm(user, PERMS.EXCLUIR_SOLIC) && s.status === 'Solicitado' && isDono
-  const cls         = STATUS_CLASS[s.status] ?? 'solicitado'
   const hasCompra   = s.items?.some(i => i.supplier || i.orderNumber)
 
   return (
     <div className={styles.page}>
 
       <div className={styles.pageHead}>
-        <button className={styles.backBtn} onClick={() => navigate('/')}>← Voltar</button>
+        <Button variant="link" tone="neutral" onClick={() => navigate('/')}>← Voltar</Button>
         <div className={styles.headMain}>
           <div className={styles.titleRow}>
             <div>
               <p className={styles.titleNum}>{s.requestNumber}</p>
               <h1 className={styles.titleProd}>{s.items?.[0]?.productName ?? s.requestNumber}</h1>
             </div>
-            <span className={`${styles.badge} ${styles[cls]}`}>{STATUS_LABEL[s.status] ?? s.status}</span>
+            <Badge tone={STATUS_TONE[s.status] ?? 'neutral'}>{STATUS_LABEL[s.status] ?? s.status}</Badge>
           </div>
           <div className={styles.headMeta}>
             <span>{s.almoxarifadoName} <span className={styles.mono}>({s.almoxarifadoCode})</span></span>
@@ -801,7 +823,11 @@ export default function SolicitacaoDetalhe() {
           </div>
         </div>
         <div className={styles.headActions}>
-          <button className={styles.btnPrint} onClick={() => imprimirPedido(s)} title="Imprimir pedido">
+          <button
+            className={styles.btnPrint}
+            onClick={() => { if (!imprimirPedido(s)) setPrintErro('Permita pop-ups para visualizar a impressão.') }}
+            title="Imprimir pedido"
+          >
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
               <rect x="6" y="14" width="12" height="8"/>
@@ -858,6 +884,8 @@ export default function SolicitacaoDetalhe() {
         onCancel={() => setDeletandoConf(false)}
       />
 
+      <Toast message={printErro} tone="error" onClose={() => setPrintErro(null)} />
+
       {editMode && (
         <div className={styles.editPanel}>
           <div className={styles.editPanelHead}>
@@ -894,7 +922,7 @@ export default function SolicitacaoDetalhe() {
       <div className={styles.itensSection}>
         <h2 className={styles.itensTitulo}>
           Itens
-          <span className={styles.itensCount}>{s.items?.length ?? 0}</span>
+          <Badge tone="neutral">{s.items?.length ?? 0}</Badge>
         </h2>
         <ItensTable items={s.items} comCompra={hasCompra} />
       </div>

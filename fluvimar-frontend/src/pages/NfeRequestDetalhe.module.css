@@ -17,26 +17,6 @@
   margin-bottom: 1rem;
 }
 
-.voltar {
-  color: #0041b8;
-  text-decoration: none;
-  font-size: 0.85rem;
-  font-weight: 500;
-}
-.voltar:hover { text-decoration: underline; }
-
-.badge {
-  display: inline-block;
-  padding: 0.25rem 0.7rem;
-  border-radius: 999px;
-  font-size: 0.75rem;
-  font-weight: 700;
-  border: 1px solid transparent;
-}
-.pendente { background: #fef3c7; color: #78350f; border-color: #fcd34d; }
-.lancado  { background: #dcfce7; color: #14532d; border-color: #86efac; }
-.recusado { background: #fee2e2; color: #7f1d1d; border-color: #fca5a5; }
-
 .titulo {
   font-size: 1.3rem;
   font-weight: 700;
@@ -84,6 +64,16 @@
 .timelineMeta { font-size: 0.75rem; color: #9ca3af; margin-top: 0.1rem; }
 .motivo { font-size: 0.85rem; color: #7f1d1d; margin-top: 0.3rem; }
 
+.changesList {
+  margin: 0.3rem 0 0;
+  padding-left: 1.1rem;
+  font-size: 0.78rem;
+  color: #6b7280;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
 .actions {
   display: flex;
   justify-content: flex-end;
@@ -92,44 +82,5 @@
   padding-top: 1.25rem;
   border-top: 1px solid #e5e7eb;
 }
-
-.btnSecundario {
-  padding: 0.55rem 1.2rem;
-  background: #f9fafb;
-  border: 1px solid #d1d5db;
-  border-radius: 6px;
-  font-size: 0.875rem;
-  cursor: pointer;
-  color: #374151;
-  font-family: inherit;
-}
-.btnSecundario:hover { background: #f3f4f6; }
-
-.btnPrimario {
-  padding: 0.55rem 1.4rem;
-  background: #16a34a;
-  color: #fff;
-  border: none;
-  border-radius: 6px;
-  font-size: 0.875rem;
-  font-weight: 600;
-  cursor: pointer;
-  font-family: inherit;
-}
-.btnPrimario:hover:not(:disabled) { background: #15803d; }
-.btnPrimario:disabled { opacity: 0.6; cursor: not-allowed; }
-
-.btnPerigo {
-  padding: 0.55rem 1.2rem;
-  background: #fff;
-  color: #b91c1c;
-  border: 1.5px solid #fca5a5;
-  border-radius: 6px;
-  font-size: 0.875rem;
-  font-weight: 600;
-  cursor: pointer;
-  font-family: inherit;
-}
-.btnPerigo:hover { background: #fff5f5; }
 
 .erro { color: #dc2626; font-size: 0.9rem; }

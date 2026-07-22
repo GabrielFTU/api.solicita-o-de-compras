@@ -11,6 +11,8 @@ import {
   mascaraMoeda,
   parseMoeda,
 } from '../utils/recibos'
+import Button from '../components/Button'
+import Toast from '../components/Toast'
 import styles from './ReciboForm.module.css'
 
 const hoje = () => new Date().toISOString().slice(0, 10)
@@ -38,6 +40,7 @@ export default function ReciboForm() {
   const [loading,   setLoading]   = useState(false)
   const [salvando,  setSalvando]  = useState(false)
   const [erros,     setErros]     = useState({})
+  const [erro,      setErro]      = useState(null)
 
   useEffect(() => {
     document.title = (isEditing ? 'Editar Recibo' : 'Novo Recibo') + ' | Fluvimar'
@@ -63,7 +66,7 @@ export default function ReciboForm() {
           issuedAt:      r.issuedAt.slice(0, 10),
         })
       })
-      .catch(() => alert('Erro ao carregar recibo.'))
+      .catch(() => setErro('Erro ao carregar recibo.'))
       .finally(() => setLoading(false))
   }, [id, isEditing])
 
@@ -122,7 +125,7 @@ export default function ReciboForm() {
       }
     } catch (err) {
       const msg = err.response?.data?.message ?? err.response?.data?.title ?? 'Erro ao salvar recibo.'
-      alert(msg)
+      setErro(msg)
     } finally {
       setSalvando(false)
     }
@@ -132,6 +135,7 @@ export default function ReciboForm() {
 
   return (
     <div className={styles.page}>
+      <Toast message={erro} tone="error" onClose={() => setErro(null)} />
       <div className={styles.card}>
         {/* Cabeçalho da empresa */}
         {empresa && empresa.companyName && (
@@ -238,15 +242,14 @@ export default function ReciboForm() {
           </div>
 
           <div className={styles.actions}>
-            <button
-              type="button"
-              className={styles.btnCancelar}
-              onClick={() => navigate(isEditing ? `/recibos/${id}` : '/recibos')}>
+            <Button
+              variant="secondary"
+              onClick={() => navigate(-1)}>
               Cancelar
-            </button>
-            <button type="submit" className={styles.btnSalvar} disabled={salvando}>
-              {salvando ? 'Salvando...' : isEditing ? 'Salvar Alterações' : 'Criar Recibo'}
-            </button>
+            </Button>
+            <Button variant="primary" type="submit" loading={salvando}>
+              {isEditing ? 'Salvar Alterações' : 'Criar Recibo'}
+            </Button>
           </div>
         </form>
       </div>

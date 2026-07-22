@@ -1,6 +1,3 @@
-// Abstrai onde os dados de sessão (token/usuário/expiração) ficam guardados:
-// localStorage quando "Manter conectado" está marcado (sobrevive ao fechar o navegador),
-// sessionStorage quando não (a sessão termina ao fechar a aba/navegador).
 const KEYS = ['fluvimar_token', 'fluvimar_user', 'fluvimar_token_expires_at']
 
 function get(key) {

@@ -10,7 +10,7 @@ const VARIANT_CLASS = {
 }
 
 const SIZE_CLASS = { md: styles.md, sm: styles.sm }
-const TONE_CLASS = { primary: styles.tonePrimary, danger: styles.toneDanger }
+const TONE_CLASS = { primary: styles.tonePrimary, danger: styles.toneDanger, neutral: styles.toneNeutral }
 
 export default function Button({
   variant = 'primary',

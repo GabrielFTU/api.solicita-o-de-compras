@@ -1,7 +1,5 @@
-// Rascunho de "Nova Solicitação" salvo localmente enquanto o usuário preenche o formulário.
-// Compartilhado entre SolicitacaoList (banner de aviso) e SolicitacaoForm (autosave/restauração).
 export const DRAFT_KEY = 'fluvimar_solicitacao_draft'
-export const DRAFT_TTL_MS = 24 * 60 * 60 * 1000 // expira 24h após o último salvamento
+export const DRAFT_TTL_MS = 24 * 60 * 60 * 1000 
 
 export function lerRascunho() {
   const raw = localStorage.getItem(DRAFT_KEY)

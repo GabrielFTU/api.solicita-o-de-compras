@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import api from '../api/api'
 import { lerRascunho, descartarRascunho } from '../utils/rascunhoSolicitacao'
+import Button from '../components/Button'
+import Badge from '../components/Badge'
 import styles from './SolicitacaoList.module.css'
 
 const STATUS_LABEL = {
@@ -13,23 +15,22 @@ const STATUS_LABEL = {
   EntregueNaoConforme: 'Não Conforme',
   TotalmenteAtendido:  'Atendido',
 }
-const STATUS_CLASS = {
-  Solicitado:          'solicitado',
-  EmCotacao:           'emCotacao',
-  AguardandoEntrega:   'aguardando',
-  EntregueOk:          'entregueOk',
-  EntregueParcia:      'parcial',
-  EntregueNaoConforme: 'naoConforme',
-  TotalmenteAtendido:  'atendido',
+const STATUS_TONE = {
+  Solicitado:          'info',
+  EmCotacao:           'warning',
+  AguardandoEntrega:   'violet',
+  EntregueOk:          'success',
+  EntregueParcia:      'orange',
+  EntregueNaoConforme: 'danger',
+  TotalmenteAtendido:  'success',
 }
-const STATUS_DOT = {
-  solicitado:  '#3b82f6',
-  emCotacao:   '#f59e0b',
-  aguardando:  '#8b5cf6',
-  entregueOk:  '#10b981',
-  parcial:     '#f97316',
-  naoConforme: '#ef4444',
-  atendido:    '#22c55e',
+const TONE_DOT = {
+  info:    '#3b82f6',
+  warning: '#f59e0b',
+  violet:  '#8b5cf6',
+  success: '#10b981',
+  orange:  '#f97316',
+  danger:  '#ef4444',
 }
 
 function IconList() {
@@ -58,16 +59,14 @@ function IconSearch() {
 }
 
 function SolicitacaoCard({ s }) {
-  const cls = STATUS_CLASS[s.status] ?? 'solicitado'
+  const tone = STATUS_TONE[s.status] ?? 'neutral'
   return (
     <Link to={`/solicitacao/${s.id}`} className={styles.card}>
-      <div className={styles.cardAccent} style={{ background: STATUS_DOT[cls] }} />
+      <div className={styles.cardAccent} style={{ background: TONE_DOT[tone] ?? '#9ca3af' }} />
       <div className={styles.cardBody}>
         <div className={styles.cardTop}>
           <span className={styles.cardNum}>{s.requestNumber}</span>
-          <span className={`${styles.badge} ${styles[cls]}`}>
-            {STATUS_LABEL[s.status] ?? s.status}
-          </span>
+          <Badge tone={tone}>{STATUS_LABEL[s.status] ?? s.status}</Badge>
         </div>
         <h3 className={styles.cardTitle}>{s.items?.[0]?.productName ?? '—'}</h3>
         {s.items?.length > 1 && (
@@ -161,14 +160,14 @@ export default function SolicitacaoList() {
       {/* Aviso de rascunho pendente */}
       {rascunho && (
         <div className={styles.draftBar}>
-          <span className={styles.draftBarBadge}>Rascunho</span>
+          <Badge tone="warning">Rascunho</Badge>
           <span className={styles.draftBarText}>
             Solicitação não finalizada, salva às {new Date(rascunho.savedAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
           </span>
           <div className={styles.draftBarActions}>
-            <button type="button" className={styles.draftBarContinue} onClick={continuarRascunho}>
+            <Button variant="link" onClick={continuarRascunho}>
               Continuar →
-            </button>
+            </Button>
             <button type="button" className={styles.draftBarDiscard} onClick={descartarRascunhoPendente}>
               Descartar
             </button>
@@ -186,7 +185,7 @@ export default function SolicitacaoList() {
             </p>
           )}
         </div>
-        <Link to="/nova" className={styles.btnNova}>+ Nova Solicitação</Link>
+        <Button to="/nova">+ Nova Solicitação</Button>
       </div>
 
       {/* Toolbar */}
@@ -223,16 +222,25 @@ export default function SolicitacaoList() {
 
       {/* Filtros de status */}
       <div className={styles.filterRow}>
-        {Object.entries(STATUS_LABEL).map(([key, label]) => (
-          <button
-            key={key}
-            type="button"
-            className={`${styles.filterChip} ${filtroStatus.includes(key) ? `${styles.filterChipActive} ${styles[STATUS_CLASS[key]]}` : ''}`}
-            onClick={() => toggleStatus(key)}
-          >
-            {label}
-          </button>
-        ))}
+        {Object.entries(STATUS_LABEL).map(([key, label]) => {
+          const active = filtroStatus.includes(key)
+          const tone = STATUS_TONE[key] ?? 'neutral'
+          return (
+            <button
+              key={key}
+              type="button"
+              className={`${styles.filterChip} ${active ? styles.filterChipActive : ''}`}
+              style={active ? {
+                background: `var(--tone-${tone}-bg)`,
+                color: `var(--tone-${tone}-text)`,
+                borderColor: `var(--tone-${tone}-border)`,
+              } : undefined}
+              onClick={() => toggleStatus(key)}
+            >
+              {label}
+            </button>
+          )
+        })}
         {filtroStatus.length > 0 && (
           <button type="button" className={styles.filterClear} onClick={() => setFiltroStatus([])}>
             × limpar
@@ -248,8 +256,8 @@ export default function SolicitacaoList() {
         <div className={styles.empty}>
           <p>{hasFilter ? 'Nenhum resultado para os filtros aplicados.' : 'Nenhuma solicitação encontrada.'}</p>
           {hasFilter
-            ? <button type="button" className={styles.emptyLink} onClick={() => { setBusca(''); setFiltroStatus([]) }}>Limpar filtros</button>
-            : <Link to="/nova" className={styles.emptyLink}>Criar primeira solicitação →</Link>
+            ? <Button variant="link" className={styles.emptyLink} onClick={() => { setBusca(''); setFiltroStatus([]) }}>Limpar filtros</Button>
+            : <Button variant="link" to="/nova" className={styles.emptyLink}>Criar primeira solicitação →</Button>
           }
         </div>
       )}
@@ -281,36 +289,31 @@ export default function SolicitacaoList() {
               </tr>
             </thead>
             <tbody>
-              {filtradas.map(s => {
-                const cls = STATUS_CLASS[s.status] ?? 'solicitado'
-                return (
-                  <tr
-                    key={s.id}
-                    className={styles.clickableRow}
-                    onClick={() => navigate(`/solicitacao/${s.id}`)}
-                  >
-                    <td className={styles.num}>{s.requestNumber}</td>
-                    <td className={styles.muted}>{s.supplier || '—'}</td>
-                    <td>
-                      <div className={styles.productCell}>
-                        <span className={styles.productName}>{s.items?.[0]?.productName ?? '—'}</span>
-                        {s.items?.length > 1 && (
-                          <span className={styles.moreItems}>+{s.items.length - 1} {s.items.length - 1 === 1 ? 'item' : 'itens'}</span>
-                        )}
-                      </div>
-                    </td>
-                    <td className={styles.muted}>{s.almoxarifadoName}</td>
-                    <td className={styles.muted}>{s.requesterName}</td>
-                    <td className={styles.muted}>{s.items?.length ?? 0}</td>
-                    <td>
-                      <span className={`${styles.badge} ${styles[cls]}`}>
-                        {STATUS_LABEL[s.status] ?? s.status}
-                      </span>
-                    </td>
-                    <td className={styles.muted}>{new Date(s.createdAt).toLocaleDateString('pt-BR')}</td>
-                  </tr>
-                )
-              })}
+              {filtradas.map(s => (
+                <tr
+                  key={s.id}
+                  className={styles.clickableRow}
+                  onClick={() => navigate(`/solicitacao/${s.id}`)}
+                >
+                  <td className={styles.num}>{s.requestNumber}</td>
+                  <td className={styles.muted}>{s.supplier || '—'}</td>
+                  <td>
+                    <div className={styles.productCell}>
+                      <span className={styles.productName}>{s.items?.[0]?.productName ?? '—'}</span>
+                      {s.items?.length > 1 && (
+                        <span className={styles.moreItems}>+{s.items.length - 1} {s.items.length - 1 === 1 ? 'item' : 'itens'}</span>
+                      )}
+                    </div>
+                  </td>
+                  <td className={styles.muted}>{s.almoxarifadoName}</td>
+                  <td className={styles.muted}>{s.requesterName}</td>
+                  <td className={styles.muted}>{s.items?.length ?? 0}</td>
+                  <td>
+                    <Badge tone={STATUS_TONE[s.status] ?? 'neutral'}>{STATUS_LABEL[s.status] ?? s.status}</Badge>
+                  </td>
+                  <td className={styles.muted}>{new Date(s.createdAt).toLocaleDateString('pt-BR')}</td>
+                </tr>
+              ))}
             </tbody>
           </table>
         </div>

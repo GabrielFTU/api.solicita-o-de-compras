@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
+import Button from '../components/Button'
 import styles from './Login.module.css'
 
 function IconUser() {
@@ -164,11 +165,9 @@ export default function Login() {
               </div>
             )}
 
-            <button type="submit" disabled={carregando} className={styles.btn}>
-              {carregando
-                ? <span className={styles.spinner} />
-                : 'Entrar'}
-            </button>
+            <Button type="submit" className={styles.btn} loading={carregando}>
+              Entrar
+            </Button>
           </form>
           <p className={styles.rodape}>Fluvimar © {new Date().getFullYear()} By Valisys</p>
         </div>

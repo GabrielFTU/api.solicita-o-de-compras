@@ -24,26 +24,6 @@
   margin-top: 0.2rem;
 }
 
-.btnNova {
-  flex-shrink: 0;
-  background: linear-gradient(135deg, #0032a0, #0057e7);
-  color: #fff;
-  padding: 0.5rem 1.1rem;
-  border-radius: 8px;
-  text-decoration: none;
-  font-size: 0.82rem;
-  font-weight: 600;
-  letter-spacing: 0.2px;
-  box-shadow: 0 2px 8px rgba(0, 65, 184, 0.25);
-  transition: opacity 0.15s, transform 0.1s;
-  white-space: nowrap;
-}
-
-.btnNova:hover {
-  opacity: 0.9;
-  transform: translateY(-1px);
-}
-
 /* ── Toolbar ── */
 .toolbar {
   display: flex;
@@ -81,7 +61,7 @@
 }
 
 .searchInput:focus {
-  border-color: #0041b8;
+  border-color: var(--color-primary);
   box-shadow: 0 0 0 3px rgba(0, 65, 184, 0.08);
 }
 
@@ -159,25 +139,46 @@
 .clickableRow { cursor: pointer; }
 .clickableRow:hover td { background: #eff6ff !important; }
 
-/* ── Links de ação inline ── */
-.link {
-  color: #0041b8;
-  background: none;
-  border: none;
-  font-size: 0.8rem;
-  font-weight: 500;
-  padding: 0.2rem 0.55rem;
-  border-radius: 5px;
-  cursor: pointer;
-  font-family: inherit;
-  transition: background 0.12s;
+/* ── Menu de ações (3 pontinhos) ── */
+.menuWrap { position: relative; display: inline-block; }
+.btnMenu {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 30px; height: 30px;
+  background: none; border: 1.5px solid #c8d0e4; color: #6b7280;
+  border-radius: 7px; cursor: pointer;
+  transition: border-color 0.12s, color 0.12s, background 0.12s;
+}
+.btnMenu:hover { border-color: #374151; color: #111827; background: #f8faff; }
+
+.menuDropdown {
+  min-width: 190px;
+  background: #fff; border: 1.5px solid #c8d0e4; border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.14);
+  padding: 0.35rem; z-index: 500;
+  animation: menuPop 0.12s ease-out;
   white-space: nowrap;
 }
-.link:hover { background: #f0f4ff; }
-.link:disabled { opacity: 0.5; cursor: not-allowed; }
+@keyframes menuPop {
+  from { opacity: 0; transform: translateY(-4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
 
-.linkPerigo { color: #b91c1c; }
-.linkPerigo:hover { background: #fff5f5; }
+.menuItem {
+  display: flex; align-items: center; gap: 0.6rem; width: 100%;
+  background: none; border: none; text-align: left;
+  padding: 0.55rem 0.7rem; border-radius: 7px;
+  font-size: 0.84rem; font-family: inherit; font-weight: 500; color: #374151;
+  cursor: pointer; transition: background 0.1s, color 0.1s;
+}
+.menuItem svg { flex-shrink: 0; color: #9ca3af; transition: color 0.1s; }
+.menuItem:hover { background: #eff6ff; color: var(--color-primary); }
+.menuItem:hover svg { color: var(--color-primary); }
+.menuItem:disabled { opacity: 0.6; cursor: default; }
+.menuItemDanger { color: #dc2626; }
+.menuItemDanger svg { color: #f3a4a4; }
+.menuItemDanger:hover { background: #fef2f2; color: #b91c1c; }
+.menuItemDanger:hover svg { color: #b91c1c; }
+.menuDivider { height: 1px; background: #eef1f8; margin: 0.3rem 0.2rem; }
 
 /* ── Estados ── */
 .info { color: #9ca3af; padding: 2rem 0; text-align: center; font-size: 0.875rem; }
@@ -190,21 +191,7 @@
   font-size: 0.875rem;
 }
 
-.emptyLink {
-  display: inline-block;
-  margin-top: 0.75rem;
-  color: #0041b8;
-  text-decoration: none;
-  font-size: 0.85rem;
-  font-weight: 500;
-  background: none;
-  border: none;
-  font-family: inherit;
-  cursor: pointer;
-  padding: 0;
-}
-
-.emptyLink:hover { text-decoration: underline; }
+.emptyLink { margin-top: 0.75rem; }
 
 /* ── Toast ── */
 @keyframes toastIn {

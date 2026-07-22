@@ -3,6 +3,8 @@ import { useNavigate } from 'react-router-dom'
 import api from '../api/api'
 import { useAuth } from '../context/AuthContext'
 import { PERM_LIST } from '../utils/permissions'
+import Button from '../components/Button'
+import Badge from '../components/Badge'
 import styles from './Usuarios.module.css'
 
 // ── Aba: Funções ─────────────────────────────────────────────────────────────
@@ -59,10 +61,10 @@ function FormFuncao({ initial, onSave, onCancel, salvando, erroServidor }) {
 
       {erroServidor && <p className={styles.erroServidor}>{erroServidor}</p>}
       <div className={styles.formActions}>
-        <button type="button" className={styles.btnCancel} onClick={onCancel} disabled={salvando}>Cancelar</button>
-        <button type="submit" className={styles.btnSave} disabled={salvando}>
-          {salvando ? 'Salvando...' : (initial ? 'Salvar alterações' : 'Criar função')}
-        </button>
+        <Button variant="secondary" onClick={onCancel} disabled={salvando}>Cancelar</Button>
+        <Button variant="primary" type="submit" loading={salvando}>
+          {initial ? 'Salvar alterações' : 'Criar função'}
+        </Button>
       </div>
     </form>
   )
@@ -108,8 +110,6 @@ function FuncoesTab() {
     catch (err) { setErroOp(err.response?.data?.message || 'Erro ao excluir. Pode haver usuários vinculados.') }
   }
 
-  const permLabel = key => PERM_LIST.find(p => p.key === key)?.label ?? key
-
   return (
     <div>
       <div className={styles.subHeader}>
@@ -117,9 +117,9 @@ function FuncoesTab() {
           {!loading && <p className={styles.subtitle}>{roles.length} {roles.length === 1 ? 'função cadastrada' : 'funções cadastradas'}</p>}
         </div>
         {!criando && editId === null && (
-          <button className={styles.btnNovo} onClick={() => { setCriando(true); setErroOp(null) }}>
+          <Button onClick={() => { setCriando(true); setErroOp(null) }}>
             + Nova Função
-          </button>
+          </Button>
         )}
       </div>
 
@@ -169,24 +169,24 @@ function FuncoesTab() {
                   {delConf === r.id ? (
                     <span className={styles.delConfirm}>
                       Excluir?{' '}
-                      <button className={styles.delYes} onClick={() => handleDeletar(r.id)}>Sim</button>
+                      <Button variant="danger-solid" size="sm" onClick={() => handleDeletar(r.id)}>Sim</Button>
                       {' '}
-                      <button className={styles.delNo} onClick={() => setDelConf(null)}>Não</button>
+                      <Button variant="secondary" size="sm" onClick={() => setDelConf(null)}>Não</Button>
                     </span>
                   ) : (
                     <>
-                      <button className={styles.btnAcao} onClick={() => { setEditId(r.id); setCriando(false); setErroOp(null) }} title="Editar função">
+                      <Button variant="link" size="sm" className={styles.btnAcao} onClick={() => { setEditId(r.id); setCriando(false); setErroOp(null) }} title="Editar função">
                         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                           <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
                           <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
                         </svg>
-                      </button>
-                      <button className={`${styles.btnAcao} ${styles.btnAcaoDel}`} onClick={() => setDelConf(r.id)} title="Excluir função">
+                      </Button>
+                      <Button variant="link" tone="danger" size="sm" className={styles.btnAcao} onClick={() => setDelConf(r.id)} title="Excluir função">
                         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                           <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
                           <path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/>
                         </svg>
-                      </button>
+                      </Button>
                     </>
                   )}
                 </div>
@@ -329,10 +329,10 @@ function FormUsuario({ initial, modoEdicao, roles, almoxarifados, onSave, onCanc
 
       {erroServidor && <p className={styles.erroServidor}>{erroServidor}</p>}
       <div className={styles.formActions}>
-        <button type="button" className={styles.btnCancel} onClick={onCancel} disabled={salvando}>Cancelar</button>
-        <button type="submit" className={styles.btnSave} disabled={salvando || roles.length === 0}>
-          {salvando ? 'Salvando...' : (modoEdicao ? 'Salvar' : 'Criar usuário')}
-        </button>
+        <Button variant="secondary" onClick={onCancel} disabled={salvando}>Cancelar</Button>
+        <Button variant="primary" type="submit" disabled={roles.length === 0} loading={salvando}>
+          {modoEdicao ? 'Salvar' : 'Criar usuário'}
+        </Button>
       </div>
     </form>
   )
@@ -388,9 +388,9 @@ function UsuariosTab({ roles, almoxarifados }) {
           {!loading && <p className={styles.subtitle}>{usuarios.length} {usuarios.length === 1 ? 'usuário cadastrado' : 'usuários cadastrados'}</p>}
         </div>
         {!criando && editId === null && (
-          <button className={styles.btnNovo} onClick={() => { setCriando(true); setErroOp(null) }} disabled={roles.length === 0} title={roles.length === 0 ? 'Crie funções antes de adicionar usuários' : undefined}>
+          <Button onClick={() => { setCriando(true); setErroOp(null) }} disabled={roles.length === 0} title={roles.length === 0 ? 'Crie funções antes de adicionar usuários' : undefined}>
             + Novo Usuário
-          </button>
+          </Button>
         )}
       </div>
 
@@ -441,34 +441,34 @@ function UsuariosTab({ roles, almoxarifados }) {
                     <td className={styles.nameCell}>
                       <div className={styles.avatar}>{(u.name || '?').charAt(0).toUpperCase()}</div>
                       <span className={styles.nameText}>{u.name}</span>
-                      {u.username === me?.username && <span className={styles.voce}>você</span>}
+                      {u.username === me?.username && <Badge tone="info">você</Badge>}
                     </td>
                     <td className={styles.mono}>{u.username}</td>
                     <td>
-                      <span className={styles.rolePill}>{u.funcaoName ?? roleName(u.funcaoId)}</span>
+                      <Badge tone="info">{u.funcaoName ?? roleName(u.funcaoId)}</Badge>
                     </td>
                     <td className={styles.muted}>{u.createdAt ? new Date(u.createdAt).toLocaleDateString('pt-BR') : '—'}</td>
                     <td>
                       {delConf === u.id ? (
                         <span className={styles.delConfirm}>
                           Excluir?{' '}
-                          <button className={styles.delYes} onClick={() => handleDeletar(u.id)}>Sim</button>{' '}
-                          <button className={styles.delNo} onClick={() => setDelConf(null)}>Não</button>
+                          <Button variant="danger-solid" size="sm" onClick={() => handleDeletar(u.id)}>Sim</Button>{' '}
+                          <Button variant="secondary" size="sm" onClick={() => setDelConf(null)}>Não</Button>
                         </span>
                       ) : (
                         <div className={styles.acoes}>
-                          <button className={styles.btnAcao} onClick={() => { setEditId(u.id); setCriando(false); setErroOp(null) }} title="Editar">
+                          <Button variant="link" size="sm" className={styles.btnAcao} onClick={() => { setEditId(u.id); setCriando(false); setErroOp(null) }} title="Editar">
                             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                               <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
                               <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
                             </svg>
-                          </button>
-                          <button className={`${styles.btnAcao} ${styles.btnAcaoDel}`} onClick={() => setDelConf(u.id)} title="Excluir" disabled={u.username === me?.username}>
+                          </Button>
+                          <Button variant="link" tone="danger" size="sm" className={styles.btnAcao} onClick={() => setDelConf(u.id)} title="Excluir" disabled={u.username === me?.username}>
                             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                               <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
                               <path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/>
                             </svg>
-                          </button>
+                          </Button>
                         </div>
                       )}
                     </td>

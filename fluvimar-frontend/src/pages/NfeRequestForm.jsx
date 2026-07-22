@@ -1,8 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams, Navigate } from 'react-router-dom'
 import api from '../api/api'
 import { useAuth } from '../context/AuthContext'
 import { hasPerm, PERMS } from '../utils/permissions'
+import Button from '../components/Button'
+import Toast from '../components/Toast'
 import styles from './NfeRequestForm.module.css'
 
 const PRIORIDADES = [
@@ -34,6 +36,10 @@ export default function NfeRequestForm() {
   const [loading,  setLoading]  = useState(false)
   const [salvando, setSalvando] = useState(false)
   const [erros,    setErros]    = useState({})
+  const [erro,     setErro]     = useState(null)
+  const [pedidoQuery,  setPedidoQuery]  = useState('')
+  const [pedidoAberto, setPedidoAberto] = useState(false)
+  const pedidoRef = useRef(null)
 
   useEffect(() => {
     document.title = (isEditing ? 'Editar Solicitação de NFE' : 'Nova Solicitação de NFE') + ' | Fluvimar'
@@ -59,9 +65,32 @@ export default function NfeRequestForm() {
           purchaseRequestId: n.purchaseRequestId ?? '',
         })
       })
-      .catch(() => alert('Erro ao carregar solicitação.'))
+      .catch(() => setErro('Erro ao carregar solicitação.'))
       .finally(() => setLoading(false))
   }, [id, isEditing])
+
+  useEffect(() => {
+    if (!pedidoAberto) return
+    function handleClickOutside(e) {
+      if (pedidoRef.current && !pedidoRef.current.contains(e.target)) setPedidoAberto(false)
+    }
+    document.addEventListener('mousedown', handleClickOutside)
+    return () => document.removeEventListener('mousedown', handleClickOutside)
+  }, [pedidoAberto])
+
+  const pedidoSelecionado = pedidos.find(p => String(p.id) === String(form.purchaseRequestId))
+  const pedidoLabel = p => `Nº ${p.requestNumber} — ${p.supplier}`
+  const pedidosFiltrados = pedidos.filter(p => {
+    if (!pedidoQuery) return true
+    const q = pedidoQuery.toLowerCase()
+    return String(p.requestNumber).toLowerCase().includes(q) || p.supplier?.toLowerCase().includes(q)
+  })
+
+  function selecionarPedido(id) {
+    setForm(prev => ({ ...prev, purchaseRequestId: id }))
+    setPedidoAberto(false)
+    setPedidoQuery('')
+  }
 
   function validar() {
     const e = {}
@@ -92,7 +121,7 @@ export default function NfeRequestForm() {
       }
     } catch (err) {
       const msg = err.response?.data?.message ?? err.response?.data?.title ?? 'Erro ao salvar solicitação.'
-      alert(msg)
+      setErro(msg)
     } finally {
       setSalvando(false)
     }
@@ -102,6 +131,7 @@ export default function NfeRequestForm() {
 
   return (
     <div className={styles.page}>
+      <Toast message={erro} tone="error" onClose={() => setErro(null)} />
       <div className={styles.card}>
         <h1 className={styles.titulo}>{isEditing ? 'Editar Solicitação de NFE' : 'Nova Solicitação de Lançamento de NFE'}</h1>
 
@@ -109,7 +139,7 @@ export default function NfeRequestForm() {
           <div className={styles.grid}>
 
             <div className={styles.field}>
-              <label className={styles.label}>Tipo de Lançamento *</label>
+              <label className={styles.label}>Tipo de Lançamento <span className={styles.required}>*</span></label>
               <div className={styles.radioGroup}>
                 <label className={styles.radioOption}>
                   <input
@@ -134,7 +164,7 @@ export default function NfeRequestForm() {
 
             {form.tipoLancamento === 'Nfe' && (
               <div className={styles.field}>
-                <label className={styles.label}>Número da NFE *</label>
+                <label className={styles.label}>Número da NFE <span className={styles.required}>*</span></label>
                 <input
                   type="text"
                   className={`${styles.input} ${erros.nfeNumero ? styles.inputError : ''}`}
@@ -148,7 +178,7 @@ export default function NfeRequestForm() {
             )}
 
             <div className={`${styles.field} ${styles.fieldWide}`}>
-              <label className={styles.label}>Fornecedor *</label>
+              <label className={styles.label}>Fornecedor <span className={styles.required}>*</span></label>
               <input
                 type="text"
                 className={`${styles.input} ${erros.fornecedor ? styles.inputError : ''}`}
@@ -161,7 +191,7 @@ export default function NfeRequestForm() {
             </div>
 
             <div className={styles.field}>
-              <label className={styles.label}>Prioridade *</label>
+              <label className={styles.label}>Prioridade <span className={styles.required}>*</span></label>
               <select
                 className={styles.input}
                 value={form.prioridade}
@@ -171,32 +201,48 @@ export default function NfeRequestForm() {
               </select>
             </div>
 
-            <div className={`${styles.field} ${styles.fieldFull}`}>
+            <div className={`${styles.field} ${styles.fieldFull}`} ref={pedidoRef}>
               <label className={styles.label}>Vincular a uma Solicitação de Compras (opcional)</label>
-              <select
+              <input
+                type="text"
                 className={styles.input}
-                value={form.purchaseRequestId}
-                onChange={e => setForm(prev => ({ ...prev, purchaseRequestId: e.target.value }))}
-              >
-                <option value="">Nenhuma</option>
-                {pedidos.map(p => (
-                  <option key={p.id} value={p.id}>Nº {p.requestNumber} — {p.supplier}</option>
-                ))}
-              </select>
+                autoComplete="off"
+                placeholder="Digite para buscar por número ou fornecedor..."
+                value={pedidoAberto ? pedidoQuery : (pedidoSelecionado ? pedidoLabel(pedidoSelecionado) : '')}
+                onFocus={() => { setPedidoAberto(true); setPedidoQuery(pedidoSelecionado ? pedidoLabel(pedidoSelecionado) : '') }}
+                onChange={e => setPedidoQuery(e.target.value)}
+              />
+              {pedidoAberto && (
+                <div className={styles.pedidoDropdown}>
+                  <button type="button" className={styles.pedidoOption} onMouseDown={() => selecionarPedido('')}>
+                    Nenhuma
+                  </button>
+                  {pedidosFiltrados.length === 0 && <div className={styles.pedidoVazio}>Nenhum resultado</div>}
+                  {pedidosFiltrados.map(p => (
+                    <button
+                      type="button"
+                      key={p.id}
+                      className={styles.pedidoOption}
+                      onMouseDown={() => selecionarPedido(p.id)}
+                    >
+                      {pedidoLabel(p)}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
 
           </div>
 
           <div className={styles.actions}>
-            <button
-              type="button"
-              className={styles.btnCancelar}
-              onClick={() => navigate(isEditing ? `/nfe/${id}` : '/nfe')}>
+            <Button
+              variant="secondary"
+              onClick={() => navigate(-1)}>
               Cancelar
-            </button>
-            <button type="submit" className={styles.btnSalvar} disabled={salvando}>
-              {salvando ? 'Salvando...' : isEditing ? 'Salvar Alterações' : 'Criar Solicitação'}
-            </button>
+            </Button>
+            <Button variant="primary" type="submit" loading={salvando}>
+              {isEditing ? 'Salvar Alterações' : 'Criar Solicitação'}
+            </Button>
           </div>
         </form>
       </div>

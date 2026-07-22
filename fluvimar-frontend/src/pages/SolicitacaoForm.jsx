@@ -4,6 +4,8 @@ import api from '../api/api'
 import { useAuth } from '../context/AuthContext'
 import { hasPerm, PERMS } from '../utils/permissions'
 import ConfirmModal from '../components/ConfirmModal'
+import Button from '../components/Button'
+import Badge from '../components/Badge'
 import { lerRascunho, salvarRascunho, descartarRascunho } from '../utils/rascunhoSolicitacao'
 import styles from './SolicitacaoForm.module.css'
 
@@ -309,9 +311,9 @@ export default function SolicitacaoForm() {
 
         {/* ── Cabeçalho ── */}
         <div className={styles.pageHead}>
-          <button type="button" className={styles.backBtn} onClick={() => navigate('/')}>← Voltar</button>
+          <Button variant="link" tone="neutral" onClick={() => navigate('/')}>← Voltar</Button>
           <div className={styles.pageTitleWrap}>
-            <span className={styles.stepBadge}>Etapa 1</span>
+            <Badge tone="info">Etapa 1</Badge>
             <h1 className={styles.pageTitle}>Nova Solicitação de Compra</h1>
           </div>
         </div>
@@ -319,12 +321,12 @@ export default function SolicitacaoForm() {
         {/* ── Rascunho salvo ── */}
         {rascunho && (
           <div className={styles.draftBanner}>
-            <span className={styles.draftBannerBadge}>Rascunho</span>
+            <Badge tone="warning">Rascunho</Badge>
             <span className={styles.draftBannerText}>
               Salvo às {new Date(rascunho.savedAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}. Deseja continuar de onde parou?
             </span>
             <span className={styles.draftBannerActions}>
-              <button type="button" className={styles.draftBtnRestore} onClick={restaurarRascunhoPendente}>Restaurar</button>
+              <Button variant="link" onClick={restaurarRascunhoPendente}>Restaurar</Button>
               <button type="button" className={styles.draftBtnDiscard} onClick={descartarRascunhoPendente}>Descartar</button>
             </span>
           </div>
@@ -392,14 +394,14 @@ export default function SolicitacaoForm() {
 
         {/* ── Barra "+ Adicionar item" ── */}
         <div className={styles.itemsBar}>
-          <button
-            type="button"
+          <Button
+            variant="link"
             className={styles.addLink}
             onClick={abrirNovoItem}
             disabled={!!formItem}
           >
             <IconPlus /> Adicionar item
-          </button>
+          </Button>
         </div>
 
         {/* ── Tabela de itens ── */}
@@ -473,9 +475,9 @@ export default function SolicitacaoForm() {
 
         {/* ── Rodapé ── */}
         <div className={styles.bottomBar}>
-          <button type="button" className={styles.btnCancel} onClick={() => setShowCancelConfirm(true)}>
+          <Button variant="link" tone="neutral" onClick={() => setShowCancelConfirm(true)}>
             Cancelar
-          </button>
+          </Button>
           <div className={styles.submitWrap}>
             <div className={styles.checklist}>
               <span className={almoxarifadoId ? styles.checkOk : styles.checkPending}>
@@ -490,9 +492,13 @@ export default function SolicitacaoForm() {
                   : '○ Adicionar itens'}
               </span>
             </div>
-            <button type="submit" className={styles.btnSubmit} disabled={!almoxarifadoId || !fornecedor.trim() || items.length === 0 || enviando}>
-              {enviando ? <><span className={styles.spinner} /> Enviando...</> : 'Avançar'}
-            </button>
+            <Button
+              type="submit"
+              disabled={!almoxarifadoId || !fornecedor.trim() || items.length === 0}
+              loading={enviando}
+            >
+              Avançar
+            </Button>
           </div>
         </div>
 

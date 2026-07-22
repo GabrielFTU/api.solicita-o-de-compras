@@ -38,6 +38,7 @@
   position: relative;
   display: flex;
   align-items: center;
+  gap: 0.6rem;
   color: #4b5563;
   text-decoration: none;
   font-size: 0.85rem;
@@ -48,6 +49,11 @@
   transition: color 0.12s, background 0.12s;
 }
 
+.navLink svg {
+  flex-shrink: 0;
+  opacity: 0.75;
+}
+
 .navLink::before {
   content: '';
   position: absolute;
@@ -56,18 +62,18 @@
   bottom: 0.2rem;
   width: 3px;
   border-radius: 0 2px 2px 0;
-  background: #0041b8;
+  background: var(--color-primary);
   transform: scaleY(0);
   transition: transform 0.15s ease;
 }
 
 .navLink:hover {
-  color: #0032a0;
+  color: var(--color-primary-hover);
   background: #f3f6fd;
 }
 
 .navLinkActive {
-  color: #0032a0 !important;
+  color: var(--color-primary-hover) !important;
   font-weight: 600;
   background: #eaf0fd;
 }
@@ -149,22 +155,5 @@
 }
 
 .btnLogout {
-  background: none;
-  border: 1.5px solid #e5e7eb;
-  color: #6b7280;
-  padding: 0.4rem 0.75rem;
-  border-radius: 6px;
-  font-size: 0.78rem;
-  font-weight: 500;
-  font-family: inherit;
-  cursor: pointer;
   width: 100%;
-  transition: border-color 0.12s, color 0.12s, background 0.12s;
-  letter-spacing: 0.1px;
-}
-
-.btnLogout:hover {
-  border-color: #c9d0dc;
-  color: #374151;
-  background: #f9fafb;
 }

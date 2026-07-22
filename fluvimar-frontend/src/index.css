@@ -24,7 +24,7 @@ main {
 /* ── Acessibilidade: indicadores de foco ── */
 :focus { outline: none; }
 :focus-visible {
-  outline: 2px solid #0041b8;
+  outline: 2px solid var(--color-primary);
   outline-offset: 2px;
   border-radius: 3px;
 }

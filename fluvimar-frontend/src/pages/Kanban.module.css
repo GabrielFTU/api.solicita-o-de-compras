@@ -33,6 +33,24 @@
   gap: 0.75rem;
 }
 
+.boardSelect {
+  padding: 0.45rem 1.75rem 0.45rem 0.75rem;
+  border: 1.5px solid #e5e9f2;
+  border-radius: 8px;
+  font-size: 0.82rem;
+  font-family: inherit;
+  font-weight: 600;
+  color: #111827;
+  background: #fff;
+  outline: none;
+  cursor: pointer;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.boardSelect:focus {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px rgba(0,65,184,0.08);
+}
+
 .searchWrap {
   position: relative;
   display: flex;
@@ -59,7 +77,7 @@
   transition: border-color 0.15s, box-shadow 0.15s;
 }
 .searchInput:focus {
-  border-color: #0041b8;
+  border-color: var(--color-primary);
   box-shadow: 0 0 0 3px rgba(0,65,184,0.08);
 }
 
@@ -75,20 +93,6 @@
   padding: 0.1rem 0.2rem;
 }
 .clearBtn:hover { color: #374151; }
-
-.btnNova {
-  background: linear-gradient(135deg, #0032a0, #0057e7);
-  color: #fff;
-  padding: 0.45rem 1rem;
-  border-radius: 8px;
-  text-decoration: none;
-  font-size: 0.82rem;
-  font-weight: 600;
-  white-space: nowrap;
-  box-shadow: 0 2px 8px rgba(0,65,184,0.2);
-  transition: opacity 0.15s;
-}
-.btnNova:hover { opacity: 0.9; }
 
 .boardWrap {
   flex: 1;
@@ -158,17 +162,6 @@
   color: #374151;
   flex: 1;
   letter-spacing: 0.1px;
-}
-
-.colunaCount {
-  font-size: 0.72rem;
-  font-weight: 700;
-  background: #e5e9f2;
-  color: #6b7280;
-  padding: 0.1rem 0.5rem;
-  border-radius: 99px;
-  min-width: 22px;
-  text-align: center;
 }
 
 .colunaBody {
@@ -252,15 +245,6 @@
   border-top: 1px solid #f3f4f6;
 }
 
-
-.cardAlmox {
-  font-size: 0.72rem;
-  color: #6b7280;
-  background: #f3f4f6;
-  padding: 0.15rem 0.5rem;
-  border-radius: 4px;
-  display: inline-block;
-}
 
 .cardRequester {
   display: flex;

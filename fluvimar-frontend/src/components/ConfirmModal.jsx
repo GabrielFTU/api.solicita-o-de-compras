@@ -1,3 +1,4 @@
+import Button from './Button'
 import styles from './ConfirmModal.module.css'
 
 export default function ConfirmModal({
@@ -32,23 +33,22 @@ export default function ConfirmModal({
         {message && <p className={styles.message}>{message}</p>}
         <div className={styles.actions}>
           <div className={styles.actionsLeft}>
-            <button type="button" className={styles.btnCancel} onClick={onCancel} disabled={loading}>
+            <Button variant="secondary" onClick={onCancel} disabled={loading}>
               {cancelLabel}
-            </button>
+            </Button>
             {extraLabel && (
-              <button type="button" className={styles.btnExtra} onClick={onExtra} disabled={loading}>
+              <Button variant="link" tone="danger" onClick={onExtra} disabled={loading}>
                 {extraLabel}
-              </button>
+              </Button>
             )}
           </div>
-          <button
-            type="button"
-            className={`${styles.btnConfirm} ${danger ? styles.btnDanger : ''}`}
+          <Button
+            variant={danger ? 'danger-solid' : 'primary'}
             onClick={onConfirm}
-            disabled={loading}
+            loading={loading}
           >
-            {loading ? <span className={styles.spinner} /> : confirmLabel}
-          </button>
+            {confirmLabel}
+          </Button>
         </div>
       </div>
     </div>

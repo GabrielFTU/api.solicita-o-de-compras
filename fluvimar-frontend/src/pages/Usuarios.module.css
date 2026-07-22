@@ -26,7 +26,7 @@
   letter-spacing: 0.1px;
 }
 .tabBtn:hover { color: #374151; }
-.tabBtnActive { color: #0032a0; border-bottom-color: #0032a0; }
+.tabBtnActive { color: var(--color-primary-hover); border-bottom-color: var(--color-primary-hover); }
 
 .tabContent { }
 
@@ -39,26 +39,6 @@
   margin-bottom: 1rem;
 }
 .subtitle { font-size: 0.78rem; color: #6b7280; }
-
-/* ── Botões de ação principal ── */
-.btnNovo {
-  flex-shrink: 0;
-  background: linear-gradient(135deg, #0032a0, #0057e7);
-  color: #fff;
-  padding: 0.5rem 1.1rem;
-  border-radius: 8px;
-  border: none;
-  font-size: 0.82rem;
-  font-weight: 600;
-  font-family: inherit;
-  letter-spacing: 0.2px;
-  box-shadow: 0 2px 8px rgba(0, 65, 184, 0.25);
-  transition: opacity 0.15s, transform 0.1s;
-  cursor: pointer;
-  white-space: nowrap;
-}
-.btnNovo:hover { opacity: 0.9; transform: translateY(-1px); }
-.btnNovo:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
 
 /* ── Formulário ── */
 .formCard {
@@ -96,7 +76,7 @@
   outline: none;
   transition: border-color 0.15s, box-shadow 0.15s;
 }
-.input:focus { border-color: #0041b8; box-shadow: 0 0 0 3px rgba(0,65,184,0.08); }
+.input:focus { border-color: var(--color-primary); box-shadow: 0 0 0 3px rgba(0,65,184,0.08); }
 .inputError { border-color: #ef4444 !important; }
 
 .select {
@@ -111,7 +91,7 @@
   cursor: pointer;
   transition: border-color 0.15s;
 }
-.select:focus { border-color: #0041b8; }
+.select:focus { border-color: var(--color-primary); }
 
 .checkLabel { display: flex; align-items: center; gap: 0.5rem; font-size: 0.82rem; color: #374151; cursor: pointer; padding-top: 1.4rem; }
 .erroField { font-size: 0.72rem; color: #dc2626; margin: 0; }
@@ -120,11 +100,6 @@
 
 .almoxSection { margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px solid #e8ecf4; }
 .formActions { display: flex; justify-content: flex-end; gap: 0.5rem; }
-.btnCancel { background: none; border: 1.5px solid #e5e9f2; color: #6b7280; padding: 0.45rem 1rem; border-radius: 7px; font-size: 0.82rem; font-family: inherit; font-weight: 500; cursor: pointer; transition: border-color 0.12s, color 0.12s; }
-.btnCancel:hover { border-color: #c8d0e4; color: #374151; }
-.btnSave { background: linear-gradient(135deg, #0032a0, #0057e7); color: #fff; border: none; padding: 0.45rem 1.25rem; border-radius: 7px; font-size: 0.82rem; font-family: inherit; font-weight: 600; cursor: pointer; box-shadow: 0 2px 6px rgba(0,65,184,0.2); transition: opacity 0.15s; }
-.btnSave:hover { opacity: 0.9; }
-.btnSave:disabled { opacity: 0.5; cursor: not-allowed; }
 
 /* ── Permissões (no form de função) ── */
 .permsTitulo { font-size: 0.72rem; font-weight: 700; color: #4b5563; text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 0.6rem; }
@@ -143,7 +118,7 @@
   transition: background 0.1s, border-color 0.1s;
 }
 .permLabel:hover { background: #f0f4ff; border-color: #c8d0e4; }
-.permCheck { accent-color: #0032a0; width: 15px; height: 15px; cursor: pointer; flex-shrink: 0; }
+.permCheck { accent-color: var(--color-primary); width: 15px; height: 15px; cursor: pointer; flex-shrink: 0; }
 
 /* ── Cards de função ── */
 .roleCardList { display: flex; flex-direction: column; gap: 0.75rem; }
@@ -195,23 +170,14 @@
 .nameCell { display: flex; align-items: center; gap: 0.6rem; }
 .avatar { width: 28px; height: 28px; border-radius: 50%; background: linear-gradient(135deg, #0032a0, #0057e7); color: #fff; font-size: 0.7rem; font-weight: 700; display: flex; align-items: center; justify-content: center; text-transform: uppercase; flex-shrink: 0; }
 .nameText { font-weight: 500; color: #111827; }
-.voce { font-size: 0.65rem; font-weight: 600; color: #0041b8; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 99px; padding: 0.1rem 0.4rem; }
-.rolePill { display: inline-block; padding: 0.2rem 0.65rem; border-radius: 99px; font-size: 0.7rem; font-weight: 600; background: #f0f4ff; color: #0032a0; border: 1px solid #c7d7f5; white-space: nowrap; }
 .mono { font-family: monospace; font-size: 0.82rem; color: #6b7280; }
 .muted { color: #6b7280; font-size: 0.82rem; }
 
 /* ── Ações ── */
 .acoes { display: flex; align-items: center; gap: 0.35rem; }
-.btnAcao { display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 6px; border: 1.5px solid #e5e9f2; background: none; color: #6b7280; cursor: pointer; transition: border-color 0.12s, color 0.12s, background 0.12s; }
-.btnAcao:hover { border-color: #0041b8; color: #0041b8; background: #f0f4ff; }
-.btnAcaoDel:hover { border-color: #dc2626; color: #dc2626; background: #fef2f2; }
-.btnAcaoDel:disabled { opacity: 0.3; cursor: not-allowed; pointer-events: none; }
+.btnAcao { width: 28px; height: 28px; padding: 0; }
 
 .delConfirm { display: flex; align-items: center; gap: 0.35rem; font-size: 0.78rem; color: #374151; }
-.delYes { background: #dc2626; color: #fff; border: none; border-radius: 5px; padding: 0.2rem 0.55rem; font-size: 0.75rem; font-family: inherit; font-weight: 600; cursor: pointer; }
-.delYes:hover { background: #b91c1c; }
-.delNo { background: none; color: #6b7280; border: 1.5px solid #e5e9f2; border-radius: 5px; padding: 0.2rem 0.55rem; font-size: 0.75rem; font-family: inherit; cursor: pointer; }
-.delNo:hover { border-color: #9ca3af; color: #374151; }
 
 /* ── Erro de operação ── */
 .erroOp { display: flex; align-items: center; justify-content: space-between; background: #fef2f2; border: 1px solid #fca5a5; border-radius: 8px; padding: 0.65rem 1rem; margin-bottom: 1rem; font-size: 0.82rem; color: #dc2626; }

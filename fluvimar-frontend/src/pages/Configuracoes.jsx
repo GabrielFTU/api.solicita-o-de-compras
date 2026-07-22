@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import api from '../api/api'
 import { formatarCpfCnpj } from '../utils/recibos'
+import Button from '../components/Button'
+import Toast from '../components/Toast'
 import styles from './Configuracoes.module.css'
 
 const vazio = {
@@ -19,6 +21,7 @@ export default function Configuracoes() {
   const [loading,  setLoading]  = useState(true)
   const [salvando, setSalvando] = useState(false)
   const [ok,       setOk]       = useState(false)
+  const [erro,     setErro]     = useState(null)
 
   useEffect(() => { document.title = 'Configurações | Fluvimar' }, [])
 
@@ -70,7 +73,7 @@ export default function Configuracoes() {
       setTimeout(() => setOk(false), 3000)
     } catch (err) {
       const msg = err.response?.data?.message ?? 'Erro ao salvar.'
-      alert(msg)
+      setErro(msg)
     } finally {
       setSalvando(false)
     }
@@ -80,6 +83,7 @@ export default function Configuracoes() {
 
   return (
     <div className={styles.page}>
+      <Toast message={erro} tone="error" onClose={() => setErro(null)} />
       <div className={styles.card}>
         <h1 className={styles.titulo}>Configurações da Empresa</h1>
         <p className={styles.sub}>Esses dados aparecem no cabeçalho dos recibos.</p>
@@ -144,9 +148,9 @@ export default function Configuracoes() {
 
           <div className={styles.actions}>
             {ok && <span className={styles.sucessoMsg}>Salvo com sucesso!</span>}
-            <button type="submit" className={styles.btnSalvar} disabled={salvando}>
-              {salvando ? 'Salvando...' : 'Salvar Configurações'}
-            </button>
+            <Button variant="primary" type="submit" loading={salvando}>
+              Salvar Configurações
+            </Button>
           </div>
         </form>
       </div>
