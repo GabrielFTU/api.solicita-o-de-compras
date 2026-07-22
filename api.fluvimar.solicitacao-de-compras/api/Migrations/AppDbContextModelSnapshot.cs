@@ -22,6 +22,8 @@ namespace PurchaseRequestApi.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.HasSequence<int>("NfeRequestNumberSeq");
+
             modelBuilder.HasSequence<int>("PurchaseRequestNumberSeq");
 
             modelBuilder.HasSequence<int>("ReceiptNumberSeq");
@@ -136,6 +138,125 @@ namespace PurchaseRequestApi.Migrations
                         .IsUnique();
 
                     b.ToTable("FuncaoDefinitions");
+                });
+
+            modelBuilder.Entity("PurchaseRequestApi.Entities.NfeRequest", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Fornecedor")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("JustificativaRecusa")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("NfeNumero")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<int>("NfeRequestNumber")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValueSql("nextval('\"NfeRequestNumberSeq\"')");
+
+                    b.Property<string>("Prioridade")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("ProcessedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("ProcessedById")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ProcessedByName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<Guid?>("PurchaseRequestId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("PurchaseRequestNumber")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<Guid>("RequestedById")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("RequestedByName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("TipoLancamento")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NfeRequestNumber")
+                        .IsUnique();
+
+                    b.HasIndex("ProcessedById");
+
+                    b.HasIndex("PurchaseRequestId");
+
+                    b.HasIndex("RequestedById");
+
+                    b.ToTable("NfeRequests");
+                });
+
+            modelBuilder.Entity("PurchaseRequestApi.Entities.NfeRequestAuditLog", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.Property<string>("ActionByName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<Guid>("ActionByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ChangesJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("NfeRequestId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("OccurredAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ActionByUserId");
+
+                    b.HasIndex("NfeRequestId");
+
+                    b.ToTable("NfeRequestAuditLogs");
                 });
 
             modelBuilder.Entity("PurchaseRequestApi.Entities.PurchaseItem", b =>
@@ -433,6 +554,50 @@ namespace PurchaseRequestApi.Migrations
                     b.ToTable("UserAlmoxarifados");
                 });
 
+            modelBuilder.Entity("PurchaseRequestApi.Entities.NfeRequest", b =>
+                {
+                    b.HasOne("PurchaseRequestApi.Entities.User", "ProcessedBy")
+                        .WithMany()
+                        .HasForeignKey("ProcessedById")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("PurchaseRequestApi.Entities.PurchaseRequest", "PurchaseRequest")
+                        .WithMany()
+                        .HasForeignKey("PurchaseRequestId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("PurchaseRequestApi.Entities.User", "RequestedBy")
+                        .WithMany()
+                        .HasForeignKey("RequestedById")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("ProcessedBy");
+
+                    b.Navigation("PurchaseRequest");
+
+                    b.Navigation("RequestedBy");
+                });
+
+            modelBuilder.Entity("PurchaseRequestApi.Entities.NfeRequestAuditLog", b =>
+                {
+                    b.HasOne("PurchaseRequestApi.Entities.User", "ActionByUser")
+                        .WithMany()
+                        .HasForeignKey("ActionByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("PurchaseRequestApi.Entities.NfeRequest", "NfeRequest")
+                        .WithMany("AuditLogs")
+                        .HasForeignKey("NfeRequestId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ActionByUser");
+
+                    b.Navigation("NfeRequest");
+                });
+
             modelBuilder.Entity("PurchaseRequestApi.Entities.PurchaseItem", b =>
                 {
                     b.HasOne("PurchaseRequestApi.Entities.PurchaseRequest", "PurchaseRequest")
@@ -558,6 +723,11 @@ namespace PurchaseRequestApi.Migrations
             modelBuilder.Entity("PurchaseRequestApi.Entities.FuncaoDefinition", b =>
                 {
                     b.Navigation("Users");
+                });
+
+            modelBuilder.Entity("PurchaseRequestApi.Entities.NfeRequest", b =>
+                {
+                    b.Navigation("AuditLogs");
                 });
 
             modelBuilder.Entity("PurchaseRequestApi.Entities.PurchaseRequest", b =>

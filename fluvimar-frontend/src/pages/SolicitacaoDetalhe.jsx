@@ -774,7 +774,7 @@ export default function SolicitacaoDetalhe() {
   const canEditarTerceiros   = hasPerm(user, PERMS.EDITAR_SOLIC_TERCEIROS)
   const isDono      = !!user && s.requesterId === user.id
   const canEditSol  = canCriarSolic && s.status === 'Solicitado' && (isDono || canEditarTerceiros)
-  const canEditComp = (canAlterarStatus || canEditarCompras) && s.status !== 'TotalmenteAtendido'
+  const canEditComp = (canAlterarStatus || canEditarCompras) && (s.status === 'Solicitado' || s.status === 'EmCotacao')
   const canEdit     = canEditSol || canEditComp
   const canDelete   = hasPerm(user, PERMS.EXCLUIR_SOLIC) && s.status === 'Solicitado' && isDono
   const cls         = STATUS_CLASS[s.status] ?? 'solicitado'

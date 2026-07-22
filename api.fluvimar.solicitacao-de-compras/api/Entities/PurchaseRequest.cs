@@ -36,7 +36,8 @@ public sealed class PurchaseRequest
     public IReadOnlyCollection<PurchaseRequestAuditLog> AuditLogs => _auditLogs;
 
     public bool CanBeEditedByRequester => Status == PurchaseStatus.Solicitado;
-    public bool CanBeEditedByBuyer => Status != PurchaseStatus.TotalmenteAtendido;
+    public bool CanBeEditedByBuyer => Status is PurchaseStatus.Solicitado or PurchaseStatus.EmCotacao;
+    public bool CanChangeStatus => Status != PurchaseStatus.TotalmenteAtendido;
 
     // ── Factory ──────────────────────────────────────────────────────────────
     public static PurchaseRequest Create(Guid almoxarifadoId, Guid requesterId, string requesterName, string supplier)

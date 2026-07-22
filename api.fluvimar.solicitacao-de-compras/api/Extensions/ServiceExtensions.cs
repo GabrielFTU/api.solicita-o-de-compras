@@ -39,6 +39,7 @@ public static class ServiceExtensions
         services.AddScoped<IUserService, UserService>();
         services.AddScoped<IReceiptService, ReceiptService>();
         services.AddScoped<ICompanySettingsService, CompanySettingsService>();
+        services.AddScoped<INfeRequestService, NfeRequestService>();
         services.AddDbContext<AppDbContext>(opt =>
             opt.UseNpgsql(BuildConnectionString()));
 
@@ -85,6 +86,20 @@ public static class ServiceExtensions
             opt.AddPolicy("PermExcluirSolicitacao", p => p.RequireAssertion(ctx =>
                 ctx.User.IsInRole("Admin") ||
                 ctx.User.HasClaim("permission", "excluir_solicitacao")));
+
+            opt.AddPolicy("PermCriarNfe", p => p.RequireAssertion(ctx =>
+                ctx.User.IsInRole("Admin") ||
+                ctx.User.HasClaim("permission", "criar_nfe")));
+
+            opt.AddPolicy("PermLancarNfe", p => p.RequireAssertion(ctx =>
+                ctx.User.IsInRole("Admin") ||
+                ctx.User.HasClaim("permission", "lancar_nfe")));
+
+            opt.AddPolicy("PermVerNfe", p => p.RequireAssertion(ctx =>
+                ctx.User.IsInRole("Admin") ||
+                ctx.User.HasClaim("permission", "criar_nfe") ||
+                ctx.User.HasClaim("permission", "lancar_nfe") ||
+                ctx.User.HasClaim("permission", "visualizar_nfe_financeiro")));
         });
         return services;
     }

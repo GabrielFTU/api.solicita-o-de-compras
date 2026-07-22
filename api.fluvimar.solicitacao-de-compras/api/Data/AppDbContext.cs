@@ -15,6 +15,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Receipt> Receipts => Set<Receipt>();
     public DbSet<CompanySettings> CompanySettings => Set<CompanySettings>();
     public DbSet<ReceiptAuditLog> ReceiptAuditLogs => Set<ReceiptAuditLog>();
+    public DbSet<NfeRequest> NfeRequests => Set<NfeRequest>();
+    public DbSet<NfeRequestAuditLog> NfeRequestAuditLogs => Set<NfeRequestAuditLog>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -170,6 +172,61 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.HasOne(l => l.Receipt)
                 .WithMany(r => r.AuditLogs)
                 .HasForeignKey(l => l.ReceiptId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            e.HasOne(l => l.ActionByUser)
+                .WithMany()
+                .HasForeignKey(l => l.ActionByUserId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.HasSequence<int>("NfeRequestNumberSeq")
+            .StartsAt(1)
+            .IncrementsBy(1);
+
+        modelBuilder.Entity<NfeRequest>(e =>
+        {
+            e.HasKey(n => n.Id);
+
+            e.Property(n => n.NfeRequestNumber)
+                .HasDefaultValueSql("nextval('\"NfeRequestNumberSeq\"')");
+
+            e.HasIndex(n => n.NfeRequestNumber).IsUnique();
+            e.Property(n => n.TipoLancamento).HasConversion<string>();
+            e.Property(n => n.Prioridade).HasConversion<string>();
+            e.Property(n => n.Status).HasConversion<string>();
+            e.Property(n => n.NfeNumero).HasMaxLength(50);
+            e.Property(n => n.Fornecedor).HasMaxLength(200).IsRequired();
+            e.Property(n => n.PurchaseRequestNumber).HasMaxLength(30);
+            e.Property(n => n.JustificativaRecusa).HasMaxLength(500);
+            e.Property(n => n.RequestedByName).HasMaxLength(200).IsRequired();
+            e.Property(n => n.ProcessedByName).HasMaxLength(200);
+
+            e.HasOne(n => n.RequestedBy)
+                .WithMany()
+                .HasForeignKey(n => n.RequestedById)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            e.HasOne(n => n.ProcessedBy)
+                .WithMany()
+                .HasForeignKey(n => n.ProcessedById)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            e.HasOne(n => n.PurchaseRequest)
+                .WithMany()
+                .HasForeignKey(n => n.PurchaseRequestId)
+                .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        modelBuilder.Entity<NfeRequestAuditLog>(e =>
+        {
+            e.HasKey(l => l.Id);
+            e.Property(l => l.Action).HasMaxLength(10).IsRequired();
+            e.Property(l => l.ActionByName).HasMaxLength(200).IsRequired();
+
+            e.HasOne(l => l.NfeRequest)
+                .WithMany(n => n.AuditLogs)
+                .HasForeignKey(l => l.NfeRequestId)
                 .OnDelete(DeleteBehavior.Cascade);
 
             e.HasOne(l => l.ActionByUser)

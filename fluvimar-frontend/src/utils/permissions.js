@@ -6,6 +6,9 @@ export const PERMS = {
   EDITAR_SOLIC_TERCEIROS: 'editar_solicitacao_terceiros',
   GERENCIAR_USR:          'gerenciar_usuarios',
   GERENCIAR_RECIBOS:      'gerenciar_recibos',
+  CRIAR_NFE:              'criar_nfe',
+  LANCAR_NFE:             'lancar_nfe',
+  VISUALIZAR_NFE_FINANCEIRO: 'visualizar_nfe_financeiro',
 }
 
 export const PERM_LIST = [
@@ -16,6 +19,9 @@ export const PERM_LIST = [
   { key: 'editar_solicitacao_terceiros', label: 'Editar solicitações criadas por outros usuários' },
   { key: 'gerenciar_usuarios',           label: 'Gerenciar usuários e funções' },
   { key: 'gerenciar_recibos',            label: 'Criar, editar e excluir recibos' },
+  { key: 'criar_nfe',                    label: 'Solicitar lançamento de NFE (Compras)' },
+  { key: 'lancar_nfe',                   label: 'Lançar ou recusar solicitações de NFE (Almoxarifado)' },
+  { key: 'visualizar_nfe_financeiro',    label: 'Visualizar NFEs já lançadas (Financeiro)' },
 ]
 
 export function hasPerm(user, perm) {

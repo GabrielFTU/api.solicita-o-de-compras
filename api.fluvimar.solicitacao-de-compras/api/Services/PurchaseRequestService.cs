@@ -134,7 +134,7 @@ public class PurchaseRequestService(AppDbContext db) : IPurchaseRequestService
         var request = await FindAsync(id);
 
         if (!request.CanBeEditedByBuyer)
-            throw new InvalidOperationException("Esta solicitação já foi totalmente atendida e não pode ser alterada.");
+            throw new InvalidOperationException("Esta solicitação só pode ser editada nas fases 'Solicitado' e 'Em Cotação'.");
 
         var buyer = await db.Users.FindAsync(buyerId)
             ?? throw new KeyNotFoundException("Comprador não encontrado.");
@@ -191,7 +191,7 @@ public class PurchaseRequestService(AppDbContext db) : IPurchaseRequestService
     {
         var request = await FindAsync(id);
 
-        if (!request.CanBeEditedByBuyer)
+        if (!request.CanChangeStatus)
             throw new InvalidOperationException("Esta solicitação já foi totalmente atendida e não pode ser alterada.");
 
         var editor = await db.Users.FindAsync(userId)

@@ -1,0 +1,75 @@
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  border-radius: var(--radius-sm);
+  font-family: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background 0.12s, border-color 0.12s, color 0.12s, opacity 0.12s, transform 0.1s;
+}
+.btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+/* ── Sizes ── */
+.md { padding: 0.55rem 1.2rem; font-size: 0.85rem; }
+.sm { padding: 0.3rem 0.75rem; font-size: 0.8rem; }
+
+/* ── Primary ── */
+.primary {
+  background: var(--color-primary);
+  color: #fff;
+  border: none;
+}
+.primary:hover:not(:disabled) { background: var(--color-primary-hover); }
+
+/* ── Secondary ── */
+.secondary {
+  background: #f9fafb;
+  color: #374151;
+  border: 1px solid #d1d5db;
+}
+.secondary:hover:not(:disabled) { background: #f3f4f6; }
+
+/* ── Danger (outline) ── */
+.danger {
+  background: #fff;
+  color: var(--tone-danger-solid);
+  border: 1.5px solid var(--tone-danger-border);
+}
+.danger:hover:not(:disabled) { background: var(--tone-danger-bg); }
+
+/* ── Danger solid ── */
+.dangerSolid {
+  background: var(--tone-danger-solid);
+  color: #fff;
+  border: none;
+}
+.dangerSolid:hover:not(:disabled) { background: #b91c1c; }
+
+/* ── Link ── */
+.link {
+  background: none;
+  border: none;
+  padding: 0.2rem 0.55rem;
+  font-weight: 500;
+}
+.link.sm { padding: 0.2rem 0.55rem; }
+.tonePrimary { color: var(--color-primary); }
+.tonePrimary:hover:not(:disabled) { background: var(--color-primary-soft); }
+.toneDanger { color: var(--tone-danger-solid); }
+.toneDanger:hover:not(:disabled) { background: var(--tone-danger-bg); }
+
+/* ── Loading spinner ── */
+.spinner {
+  width: 13px;
+  height: 13px;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-top-color: currentColor;
+  border-radius: 50%;
+  animation: btn-spin 0.7s linear infinite;
+}
+
+@keyframes btn-spin { to { transform: rotate(360deg); } }

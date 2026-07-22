@@ -1,0 +1,208 @@
+.container {
+  width: 100%;
+}
+
+/* ── Cabeçalho ── */
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.header h1 {
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: #0a0f1e;
+  letter-spacing: -0.2px;
+}
+
+.subtitle {
+  font-size: 0.78rem;
+  color: #6b7280;
+  margin-top: 0.2rem;
+}
+
+.btnNova {
+  flex-shrink: 0;
+  background: linear-gradient(135deg, #0032a0, #0057e7);
+  color: #fff;
+  padding: 0.5rem 1.1rem;
+  border-radius: 8px;
+  text-decoration: none;
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+  box-shadow: 0 2px 8px rgba(0, 65, 184, 0.25);
+  transition: opacity 0.15s, transform 0.1s;
+  white-space: nowrap;
+}
+.btnNova:hover { opacity: 0.9; transform: translateY(-1px); }
+
+/* ── Tabs ── */
+.tabs {
+  display: flex;
+  gap: 0.35rem;
+  margin-bottom: 1.25rem;
+}
+
+.tab {
+  padding: 0.4rem 0.9rem;
+  border-radius: 999px;
+  border: 1.5px solid #e5e9f2;
+  background: #fff;
+  color: #4b5563;
+  font-size: 0.8rem;
+  font-weight: 500;
+  cursor: pointer;
+  font-family: inherit;
+  transition: background 0.12s, border-color 0.12s, color 0.12s;
+}
+.tab:hover { border-color: #c9d3e6; }
+.tabActive {
+  background: #0041b8;
+  border-color: #0041b8;
+  color: #fff;
+}
+
+/* ── Tabela ── */
+.tabelaWrap {
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+  overflow-x: auto;
+  border: 1.5px solid #c8d0e4;
+}
+
+.tabela {
+  width: 100%;
+  min-width: 900px;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+.tabela th {
+  padding: 0.7rem 1rem;
+  text-align: left;
+  background: #e8eef8;
+  font-weight: 600;
+  font-size: 0.72rem;
+  color: #4b5563;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  border-bottom: 1.5px solid #c8d0e4;
+  white-space: nowrap;
+}
+
+.tabela td {
+  padding: 0.875rem 1rem;
+  border-bottom: 1px solid #e2e6f0;
+  color: #374151;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.tabela tbody tr:last-child td { border-bottom: none; }
+.tabela tbody tr:hover td { background: #f5f7fd; }
+
+.num   { font-weight: 600; font-size: 0.8rem; color: #0a0f1e; }
+.muted { color: #6b7280; }
+
+/* ── Badges ── */
+.badge {
+  display: inline-block;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+
+.pendente  { background: #fef3c7; color: #78350f; border-color: #fcd34d; }
+.lancado   { background: #dcfce7; color: #14532d; border-color: #86efac; }
+.recusado  { background: #fee2e2; color: #7f1d1d; border-color: #fca5a5; }
+
+.muitoBaixa { background: #f3f4f6; color: #4b5563; border-color: #e5e7eb; }
+.baixa      { background: #dbeafe; color: #1e3a8a; border-color: #93c5fd; }
+.normal     { background: #d1fae5; color: #065f46; border-color: #6ee7b7; }
+.alta       { background: #ffedd5; color: #7c2d12; border-color: #fdba74; }
+.urgente    { background: #fee2e2; color: #7f1d1d; border-color: #fca5a5; }
+
+/* ── Ações ── */
+.acoes {
+  display: flex;
+  gap: 0.2rem;
+  align-items: center;
+}
+
+.clickableRow { cursor: pointer; }
+.clickableRow:hover td { background: #eff6ff !important; }
+
+.link {
+  color: #0041b8;
+  background: none;
+  border: none;
+  font-size: 0.8rem;
+  font-weight: 500;
+  padding: 0.2rem 0.55rem;
+  border-radius: 5px;
+  cursor: pointer;
+  font-family: inherit;
+  transition: background 0.12s;
+  white-space: nowrap;
+}
+.link:hover { background: #f0f4ff; }
+.link:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.linkPerigo { color: #b91c1c; }
+.linkPerigo:hover { background: #fff5f5; }
+
+/* ── Estados ── */
+.info { color: #9ca3af; padding: 2rem 0; text-align: center; font-size: 0.875rem; }
+.erro { color: #dc2626; padding: 1rem 0; font-size: 0.875rem; }
+
+.empty {
+  padding: 3.5rem 0;
+  text-align: center;
+  color: #9ca3af;
+  font-size: 0.875rem;
+}
+
+.emptyLink {
+  display: inline-block;
+  margin-top: 0.75rem;
+  color: #0041b8;
+  text-decoration: none;
+  font-size: 0.85rem;
+  font-weight: 500;
+  background: none;
+  border: none;
+  font-family: inherit;
+  cursor: pointer;
+  padding: 0;
+}
+.emptyLink:hover { text-decoration: underline; }
+
+/* ── Toast ── */
+@keyframes toastIn {
+  from { opacity: 0; transform: translateX(-50%) translateY(10px); }
+  to   { opacity: 1; transform: translateX(-50%) translateY(0); }
+}
+.toast {
+  position: fixed;
+  bottom: 1.75rem;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #111827;
+  color: #fff;
+  padding: 0.7rem 1.5rem;
+  border-radius: 8px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  z-index: 9999;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.25);
+  white-space: nowrap;
+  animation: toastIn 0.2s ease;
+}

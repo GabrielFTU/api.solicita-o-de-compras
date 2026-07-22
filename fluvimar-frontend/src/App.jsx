@@ -1,7 +1,7 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import { AuthProvider } from './context/AuthContext'
 import ProtectedRoute from './components/ProtectedRoute'
-import Navbar from './components/Navbar'
+import Sidebar from './components/Sidebar'
 import Login from './pages/Login'
 import SolicitacaoList from './pages/SolicitacaoList'
 import SolicitacaoForm from './pages/SolicitacaoForm'
@@ -12,13 +12,16 @@ import Recibos from './pages/Recibos'
 import ReciboForm from './pages/ReciboForm'
 import ReciboDetalhe from './pages/ReciboDetalhe'
 import Configuracoes from './pages/Configuracoes'
+import NfeRequests from './pages/NfeRequests'
+import NfeRequestForm from './pages/NfeRequestForm'
+import NfeRequestDetalhe from './pages/NfeRequestDetalhe'
 
 function Layout({ children, flush }) {
   return (
-    <>
-      <Navbar />
-      <main style={flush ? { padding: 0 } : undefined}>{children}</main>
-    </>
+    <div style={{ display: 'flex', minHeight: '100vh' }}>
+      <Sidebar />
+      <main style={{ flex: 1, minWidth: 0, ...(flush ? { padding: 0 } : {}) }}>{children}</main>
+    </div>
   )
 }
 
@@ -46,6 +49,26 @@ export default function App() {
           <Route path="/kanban" element={
             <ProtectedRoute>
               <Layout flush><Kanban /></Layout>
+            </ProtectedRoute>
+          } />
+          <Route path="/nfe" element={
+            <ProtectedRoute>
+              <Layout><NfeRequests /></Layout>
+            </ProtectedRoute>
+          } />
+          <Route path="/nfe/novo" element={
+            <ProtectedRoute>
+              <Layout><NfeRequestForm /></Layout>
+            </ProtectedRoute>
+          } />
+          <Route path="/nfe/:id" element={
+            <ProtectedRoute>
+              <Layout><NfeRequestDetalhe /></Layout>
+            </ProtectedRoute>
+          } />
+          <Route path="/nfe/:id/editar" element={
+            <ProtectedRoute>
+              <Layout><NfeRequestForm /></Layout>
             </ProtectedRoute>
           } />
           <Route path="/recibos" element={
