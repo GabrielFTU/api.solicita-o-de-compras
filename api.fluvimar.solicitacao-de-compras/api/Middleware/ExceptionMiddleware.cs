@@ -29,7 +29,8 @@ public class ExceptionMiddleware(RequestDelegate next, ILogger<ExceptionMiddlewa
             UnauthorizedAccessException   => (HttpStatusCode.Forbidden, ex.Message),
             InvalidOperationException     => (HttpStatusCode.BadRequest, ex.Message),
             ArgumentException             => (HttpStatusCode.BadRequest, ex.Message),
-            DbUpdateException             => (HttpStatusCode.ServiceUnavailable, "Falha ao persistir dados. Tente novamente."),
+            DbUpdateConcurrencyException  => (HttpStatusCode.Conflict, "Esta solicitação foi alterada por outro usuário enquanto você editava. Recarregue a página e tente novamente."),
+            DbUpdateException dbEx        => (HttpStatusCode.ServiceUnavailable, dbEx.InnerException?.Message ?? dbEx.Message),
             _ => (HttpStatusCode.InternalServerError, "Ocorreu um erro interno. Tente novamente mais tarde.")
         };
 
