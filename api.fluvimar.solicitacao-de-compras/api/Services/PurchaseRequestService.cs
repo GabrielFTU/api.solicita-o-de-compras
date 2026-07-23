@@ -181,10 +181,40 @@ public class PurchaseRequestService(AppDbContext db) : IPurchaseRequestService
                 "Nenhuma alteração detectada. Verifique se os campos enviados (buyerId, items, status) realmente diferem dos valores atuais.");
 
         db.AuditLogs.Add(BuildAuditLog(request.Id, buyerId, buyer.Name, dto.Justification, changes));
-        await db.SaveChangesAsync();
+        await SaveWithConcurrencyRetryAsync();
 
         await db.Entry(request).Reference(p => p.Buyer).LoadAsync();
         return ToDto(request);
+    }
+
+    private async Task SaveWithConcurrencyRetryAsync()
+    {
+        try
+        {
+            await db.SaveChangesAsync();
+        }
+        catch (DbUpdateConcurrencyException ex)
+        {
+            var diagnostic = string.Join(" | ", ex.Entries.Select(entry =>
+            {
+                var keyValue = entry.Properties.FirstOrDefault(p => p.Metadata.IsPrimaryKey())?.CurrentValue;
+                var modified = entry.Properties.Where(p => p.IsModified)
+                    .Select(p => $"{p.Metadata.Name}: '{p.OriginalValue}' -> '{p.CurrentValue}'");
+                return $"{entry.Entity.GetType().Name}[{keyValue}] State={entry.State} Modified=({string.Join(", ", modified)})";
+            }));
+
+            foreach (var entry in ex.Entries)
+                await entry.ReloadAsync();
+
+            try
+            {
+                await db.SaveChangesAsync();
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                throw new InvalidOperationException($"Falha de concorrência persistente após reload. Diagnóstico: {diagnostic}");
+            }
+        }
     }
 
     public async Task<PurchaseRequestDto> ChangeStatusAsync(Guid id, ChangeStatusDto dto, Guid userId)
