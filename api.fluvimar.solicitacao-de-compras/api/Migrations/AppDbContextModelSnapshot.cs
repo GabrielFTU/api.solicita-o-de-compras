@@ -262,7 +262,6 @@ namespace PurchaseRequestApi.Migrations
             modelBuilder.Entity("PurchaseRequestApi.Entities.PurchaseItem", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
                     b.Property<string>("Description")

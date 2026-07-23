@@ -99,6 +99,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         modelBuilder.Entity<PurchaseItem>(e =>
         {
             e.HasKey(i => i.Id);
+            e.Property(i => i.Id).ValueGeneratedNever();
             e.Property(i => i.ProductName).HasMaxLength(255).IsRequired();
             e.Property(i => i.Quantity).HasColumnType("numeric(18,3)");
             e.Property(i => i.UnitOfMeasure).HasConversion<string>();
