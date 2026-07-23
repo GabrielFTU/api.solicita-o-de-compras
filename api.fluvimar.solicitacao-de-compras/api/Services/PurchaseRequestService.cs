@@ -204,7 +204,17 @@ public class PurchaseRequestService(AppDbContext db) : IPurchaseRequestService
             }));
 
             foreach (var entry in ex.Entries)
-                await entry.ReloadAsync();
+            {
+                var databaseValues = await entry.GetDatabaseValuesAsync()
+                    ?? throw new InvalidOperationException(
+                        $"O registro foi removido por outro usuário. Diagnóstico: {diagnostic}");
+
+                // "Client wins": keep our in-memory edits, just rebase the concurrency
+                // check onto the current DB values. entry.ReloadAsync() would instead
+                // discard our edits and replace them with the DB's — silently dropping
+                // the user's changes while still reporting success.
+                entry.OriginalValues.SetValues(databaseValues);
+            }
 
             try
             {
