@@ -1,0 +1,145 @@
+.page {
+  padding: 1.5rem 2rem;
+}
+
+.layout {
+  display: flex;
+  align-items: flex-start;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+}
+
+.card {
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  padding: 2rem;
+  max-width: 820px;
+  flex: 1 1 480px;
+}
+
+.titulo {
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: #111827;
+  margin: 0 0 0.4rem;
+}
+
+.subtitulo {
+  font-size: 0.85rem;
+  color: #6b7280;
+  margin: 0 0 1.5rem;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.1rem 1.5rem;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.fieldFull { grid-column: 1 / -1; }
+
+.label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #374151;
+}
+
+.input {
+  padding: 0.55rem 0.75rem;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  font-size: 0.9rem;
+  outline: none;
+  font-family: inherit;
+  background: #fff;
+  color: #111827;
+  transition: border-color 0.15s;
+}
+.input:focus { border-color: var(--color-primary); }
+
+.inputError { border-color: #ef4444 !important; }
+
+.erro {
+  font-size: 0.75rem;
+  color: #dc2626;
+}
+
+.modeloField {
+  margin-bottom: 1.5rem;
+  max-width: 320px;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  margin-top: 1.75rem;
+}
+
+.previewPanel {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  position: sticky;
+  top: 1.5rem;
+}
+
+.previewLabel {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #6b7280;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+
+.previewFrame {
+  background: #e5e7eb;
+  border-radius: 10px;
+  padding: 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: auto;
+}
+
+/* ── Impressão ──
+   O app inteiro (sidebar, formulário, preview) vive dentro de #root. Na hora de
+   imprimir, escondemos #root por completo (display:none remove do fluxo, evitando
+   uma segunda página em branco) e mostramos só o clone .printOnly, renderizado via
+   portal direto no <body>, fora da árvore do #root. */
+.printOnly { display: none; }
+
+@media print {
+  :global(#root) { display: none !important; }
+
+  .printOnly {
+    display: block !important;
+    position: fixed;
+    top: 0;
+    left: 0;
+    overflow: hidden;
+  }
+
+  .semRotacao {
+    position: absolute;
+    top: 0;
+    left: 0;
+  }
+
+  /* Gira o conteúdo (desenhado deitado) 90° para caber numa página física em pé. */
+  .rotado {
+    position: absolute;
+    top: 0;
+    left: 0;
+    transform-origin: top left;
+    transform: rotate(90deg) translateY(-100%);
+  }
+}

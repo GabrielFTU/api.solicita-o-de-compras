@@ -22,8 +22,8 @@ export function lerRascunho() {
   }
 }
 
-export function salvarRascunho({ almoxarifadoId, fornecedor, items }) {
-  localStorage.setItem(DRAFT_KEY, JSON.stringify({ almoxarifadoId, fornecedor, items, savedAt: Date.now() }))
+export function salvarRascunho({ almoxarifadoId, fornecedor, descricao, items }) {
+  localStorage.setItem(DRAFT_KEY, JSON.stringify({ almoxarifadoId, fornecedor, descricao, items, savedAt: Date.now() }))
 }
 
 export function descartarRascunho() {

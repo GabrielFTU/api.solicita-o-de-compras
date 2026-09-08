@@ -197,6 +197,7 @@ export default function SolicitacaoForm() {
   const [almoxarifadoId, setAlmoxarifadoId] = useState(() => autoRestaurar ? (lerRascunho()?.almoxarifadoId || '') : '')
   const [almoxarifados, setAlmoxarifados]   = useState([])
   const [fornecedor, setFornecedor]         = useState(() => autoRestaurar ? (lerRascunho()?.fornecedor || '') : '')
+  const [descricao, setDescricao]           = useState(() => autoRestaurar ? (lerRascunho()?.descricao || '') : '')
   const [items, setItems]                   = useState(() => autoRestaurar ? (lerRascunho()?.items || []) : [])
   const [formItem, setFormItem]             = useState(null)
   const [enviando, setEnviando]             = useState(false)
@@ -218,12 +219,13 @@ export default function SolicitacaoForm() {
       descartarRascunho()
       return
     }
-    salvarRascunho({ almoxarifadoId, fornecedor, items })
-  }, [almoxarifadoId, fornecedor, items, rascunho])
+    salvarRascunho({ almoxarifadoId, fornecedor, descricao, items })
+  }, [almoxarifadoId, fornecedor, descricao, items, rascunho])
 
   function restaurarRascunhoPendente() {
     setAlmoxarifadoId(rascunho.almoxarifadoId || '')
     setFornecedor(rascunho.fornecedor || '')
+    setDescricao(rascunho.descricao || '')
     setItems(rascunho.items || [])
     setRascunho(null)
   }
@@ -276,6 +278,7 @@ export default function SolicitacaoForm() {
       const res = await api.post('/api/purchase-requests', {
         almoxarifadoId,
         supplier: fornecedor.trim(),
+        description: descricao.trim() || null,
         items: items.map(item => ({
           productName:   item.productName,
           description:   item.description   || null,
@@ -301,7 +304,7 @@ export default function SolicitacaoForm() {
 
   function salvarComoRascunhoESair() {
     const temConteudo = almoxarifadoId || fornecedor.trim() || items.length > 0
-    if (temConteudo) salvarRascunho({ almoxarifadoId, fornecedor, items })
+    if (temConteudo) salvarRascunho({ almoxarifadoId, fornecedor, descricao, items })
     navigate('/', { state: { toast: 'Rascunho salvo. Você pode continuar de onde parou em até 24 horas.' } })
   }
 
@@ -389,6 +392,19 @@ export default function SolicitacaoForm() {
             maxLength={255}
             onChange={e => setFornecedor(e.target.value)}
             required
+          />
+        </div>
+
+        {/* ── Descrição do pedido ── */}
+        <div className={styles.fieldSection}>
+          <span className={styles.fieldSectionLabel}>Descrição do pedido</span>
+          <textarea
+            className={styles.descricaoInput}
+            rows={2}
+            placeholder="Observações gerais sobre este pedido (opcional)"
+            value={descricao}
+            maxLength={2000}
+            onChange={e => setDescricao(e.target.value)}
           />
         </div>
 

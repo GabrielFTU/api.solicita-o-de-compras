@@ -1,0 +1,46 @@
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+.modal {
+  background: #fff;
+  border-radius: 12px;
+  padding: 1.5rem;
+  width: 420px;
+  max-width: calc(100vw - 2rem);
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+}
+
+.title { font-size: 1rem; font-weight: 700; color: #0a0f1e; margin: 0; }
+.sub { font-size: 0.82rem; color: #6b7280; margin: 0.35rem 0 1rem; }
+
+.textarea {
+  width: 100%;
+  padding: 0.6rem 0.75rem;
+  border: 1.5px solid #e5e9f2;
+  border-radius: 8px;
+  font-size: 0.88rem;
+  font-family: inherit;
+  color: #111827;
+  outline: none;
+  resize: vertical;
+  min-height: 4.5rem;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.textarea:focus { border-color: var(--color-primary); box-shadow: 0 0 0 3px rgba(0, 65, 184, 0.08); }
+.textareaError { border-color: #ef4444 !important; box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.08) !important; }
+
+.erro { font-size: 0.75rem; color: #dc2626; margin-top: 0.4rem; }
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+}

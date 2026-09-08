@@ -12,7 +12,8 @@ public static class StatusTransitions
         [PurchaseStatus.EntregueParcia]      = [PurchaseStatus.AguardandoEntrega, PurchaseStatus.TotalmenteAtendido],
         [PurchaseStatus.EntregueNaoConforme] = [PurchaseStatus.EmCotacao, PurchaseStatus.AguardandoEntrega],
         [PurchaseStatus.EntregueOk]          = [PurchaseStatus.TotalmenteAtendido],
-        [PurchaseStatus.TotalmenteAtendido]  = []
+        [PurchaseStatus.TotalmenteAtendido]  = [],
+        [PurchaseStatus.Recusado]            = []
     };
 
     public static bool IsValid(PurchaseStatus from, PurchaseStatus to) =>

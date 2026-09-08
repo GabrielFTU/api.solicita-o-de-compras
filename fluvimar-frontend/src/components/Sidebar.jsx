@@ -43,6 +43,14 @@ function IconReceipt() {
     </svg>
   )
 }
+function IconTag() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M20.59 13.41 11 3.83A2 2 0 0 0 9.59 3.24L4 3a1 1 0 0 0-1 1l.24 5.59a2 2 0 0 0 .59 1.41l9.58 9.59a2 2 0 0 0 2.83 0l4.35-4.35a2 2 0 0 0 0-2.83Z"/>
+      <line x1="7.5" y1="7.5" x2="7.51" y2="7.5"/>
+    </svg>
+  )
+}
 function IconUsers() {
   return (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -68,6 +76,7 @@ export default function Sidebar() {
   const podeVerKanban   = hasPerm(user, PERMS.ALTERAR_STATUS) || hasPerm(user, PERMS.EDITAR_COMPRAS)
   const podeVerRecibos  = hasPerm(user, PERMS.GERENCIAR_RECIBOS)
   const podeVerNfe      = hasPerm(user, PERMS.CRIAR_NFE) || hasPerm(user, PERMS.LANCAR_NFE) || hasPerm(user, PERMS.VISUALIZAR_NFE_FINANCEIRO)
+  const podeImprimirEtiqueta = hasPerm(user, PERMS.IMPRIMIR_ETIQUETA)
   const isAdmin         = hasPerm(user, PERMS.GERENCIAR_USR)
 
   function handleLogout() {
@@ -103,6 +112,11 @@ export default function Sidebar() {
         {podeVerRecibos && (
           <NavLink to="/recibos" className={({ isActive }) => `${styles.navLink} ${isActive ? styles.navLinkActive : ''}`}>
             <IconReceipt /> Recibos
+          </NavLink>
+        )}
+        {podeImprimirEtiqueta && (
+          <NavLink to="/etiquetas" className={({ isActive }) => `${styles.navLink} ${isActive ? styles.navLinkActive : ''}`}>
+            <IconTag /> Imprimir Etiqueta
           </NavLink>
         )}
         {isAdmin && (

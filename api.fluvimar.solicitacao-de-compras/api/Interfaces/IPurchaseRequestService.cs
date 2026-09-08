@@ -10,6 +10,7 @@ public interface IPurchaseRequestService
     Task<PurchaseRequestDto> UpdateByRequesterAsync(Guid id, UpdateByRequesterDto dto, Guid userId, bool canEditOthersRequests);
     Task<PurchaseRequestDto> UpdateByBuyerAsync(Guid id, UpdateByBuyerDto dto, Guid buyerId);
     Task<PurchaseRequestDto> ChangeStatusAsync(Guid id, ChangeStatusDto dto, Guid userId);
+    Task<PurchaseRequestDto> RecusarAsync(Guid id, RecusarPurchaseRequestDto dto, Guid userId);
     Task<IEnumerable<AuditLogDto>> GetAuditLogsAsync(Guid id, Guid userId, string userRole);
     Task DeleteAsync(Guid id, Guid userId);
 }

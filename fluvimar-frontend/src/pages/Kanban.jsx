@@ -15,6 +15,7 @@ const COLUNAS_COMPRAS = [
   { status: 'EntregueNaoConforme', label: 'Não Conforme',     cor: '#ef4444' },
   { status: 'EntregueOk',          label: 'Entregue OK',      cor: '#10b981' },
   { status: 'TotalmenteAtendido',  label: 'Atendido',         cor: '#22c55e' },
+  { status: 'Recusado',            label: 'Recusado',         cor: '#ef4444' },
 ]
 
 const COLUNAS_NFE = [

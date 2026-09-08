@@ -14,6 +14,7 @@ const STATUS_LABEL = {
   EntregueParcia:      'Entregue Parcial',
   EntregueNaoConforme: 'Não Conforme',
   TotalmenteAtendido:  'Atendido',
+  Recusado:            'Recusado',
 }
 const STATUS_TONE = {
   Solicitado:          'info',
@@ -23,6 +24,7 @@ const STATUS_TONE = {
   EntregueParcia:      'orange',
   EntregueNaoConforme: 'danger',
   TotalmenteAtendido:  'success',
+  Recusado:            'danger',
 }
 const TONE_DOT = {
   info:    '#3b82f6',

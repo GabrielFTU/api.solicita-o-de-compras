@@ -64,6 +64,14 @@ public class PurchaseRequestController(IPurchaseRequestService service) : Contro
     public async Task<IActionResult> ChangeStatus(Guid id, [FromBody] ChangeStatusDto dto) =>
         Ok(await service.ChangeStatusAsync(id, dto, UserId));
 
+    [HttpPatch("{id:guid}/recusar")]
+    [Authorize(Policy = "PermAlterarStatus")]
+    [ProducesResponseType(typeof(PurchaseRequestDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> Recusar(Guid id, [FromBody] RecusarPurchaseRequestDto dto) =>
+        Ok(await service.RecusarAsync(id, dto, UserId));
+
     [HttpDelete("{id:guid}")]
     [Authorize(Policy = "PermExcluirSolicitacao")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]

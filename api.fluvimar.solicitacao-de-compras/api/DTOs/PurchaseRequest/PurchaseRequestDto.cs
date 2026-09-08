@@ -8,6 +8,7 @@ public record PurchaseRequestDto(
     Guid Id,
     string RequestNumber,
     string Supplier,
+    string? Description,
     string AlmoxarifadoName,
     string AlmoxarifadoCode,
     Guid RequesterId,
@@ -48,11 +49,13 @@ public record PurchaseItemInputDto(
 public record CreatePurchaseRequestDto(
     [Required] Guid AlmoxarifadoId,
     [Required, MinLength(1), MaxLength(255), NoHtml] string Supplier,
+    [NoHtml, MaxLength(2000)] string? Description,
     [Required, MinLength(1)] IEnumerable<PurchaseItemInputDto> Items
 );
 
 public record UpdateByRequesterDto(
     [Required, MinLength(1), MaxLength(255), NoHtml] string Supplier,
+    [NoHtml, MaxLength(2000)] string? Description,
     [Required, MinLength(1)] IEnumerable<PurchaseItemInputDto> Items,
     [Required, MinLength(5)] string Justification
 );
@@ -66,6 +69,10 @@ public record UpdateByBuyerDto(
 
 public record ChangeStatusDto(
     [Required] string NewStatus,
+    [Required, MinLength(5)] string Justification
+);
+
+public record RecusarPurchaseRequestDto(
     [Required, MinLength(5)] string Justification
 );
 

@@ -9,6 +9,7 @@ export const PERMS = {
   CRIAR_NFE:              'criar_nfe',
   LANCAR_NFE:             'lancar_nfe',
   VISUALIZAR_NFE_FINANCEIRO: 'visualizar_nfe_financeiro',
+  IMPRIMIR_ETIQUETA:      'imprimir_etiqueta',
 }
 
 export const PERM_LIST = [
@@ -22,6 +23,7 @@ export const PERM_LIST = [
   { key: 'criar_nfe',                    label: 'Solicitar lançamento de NFE (Compras)' },
   { key: 'lancar_nfe',                   label: 'Lançar ou recusar solicitações de NFE (Almoxarifado)' },
   { key: 'visualizar_nfe_financeiro',    label: 'Visualizar NFEs já lançadas (Financeiro)' },
+  { key: 'imprimir_etiqueta',            label: 'Imprimir etiquetas de produto' },
 ]
 
 export function hasPerm(user, perm) {

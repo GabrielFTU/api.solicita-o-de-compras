@@ -22,6 +22,7 @@ public sealed class PurchaseRequest
     public User? Buyer { get; private set; }
 
     public string Supplier { get; private set; } = string.Empty;
+    public string? Description { get; private set; }
 
     public PurchaseStatus Status { get; private set; }
     public DateTime CreatedAt { get; private set; }
@@ -37,10 +38,12 @@ public sealed class PurchaseRequest
 
     public bool CanBeEditedByRequester => Status == PurchaseStatus.Solicitado;
     public bool CanBeEditedByBuyer => Status is PurchaseStatus.Solicitado or PurchaseStatus.EmCotacao;
-    public bool CanChangeStatus => Status != PurchaseStatus.TotalmenteAtendido;
+    public bool CanChangeStatus => Status is not (PurchaseStatus.TotalmenteAtendido or PurchaseStatus.Recusado);
+    public bool CanBeRecused => Status is not (PurchaseStatus.TotalmenteAtendido or PurchaseStatus.Recusado);
 
     // ── Factory ──────────────────────────────────────────────────────────────
-    public static PurchaseRequest Create(Guid almoxarifadoId, Guid requesterId, string requesterName, string supplier)
+    public static PurchaseRequest Create(
+        Guid almoxarifadoId, Guid requesterId, string requesterName, string supplier, string? description = null)
         => new()
         {
             Id = Guid.NewGuid(),
@@ -48,6 +51,7 @@ public sealed class PurchaseRequest
             RequesterId = requesterId,
             RequesterName = requesterName,
             Supplier = supplier,
+            Description = description?.Trim(),
             Status = PurchaseStatus.Solicitado,
             CreatedAt = DateTime.UtcNow,
             UpdatedAt = DateTime.UtcNow
@@ -62,6 +66,27 @@ public sealed class PurchaseRequest
         return change;
     }
 
+    public FieldChange? SetDescription(string? newDescription)
+    {
+        var trimmed = newDescription?.Trim();
+        if (Description == trimmed) return null;
+        var change = new FieldChange("Descrição", Description, trimmed);
+        Description = trimmed;
+        Touch();
+        return change;
+    }
+
+    public FieldChange Recusar()
+    {
+        if (!CanBeRecused)
+            throw new InvalidOperationException("Esta solicitação não pode ser recusada no status atual.");
+
+        var change = new FieldChange("Status", Status.ToString(), PurchaseStatus.Recusado.ToString());
+        Status = PurchaseStatus.Recusado;
+        Touch();
+        return change;
+    }
+
     // ── Gerenciamento de itens ────────────────────────────────────────────────
     public PurchaseItem AddItem(
         string productName,
@@ -71,7 +96,8 @@ public sealed class PurchaseRequest
         string? newSystemCode = null,
         string? description = null)
     {
-        var item = PurchaseItem.Create(Id, productName, quantity, unitOfMeasure,
+        var position = _items.Count == 0 ? 0 : _items.Max(i => i.Position) + 1;
+        var item = PurchaseItem.Create(Id, productName, quantity, unitOfMeasure, position,
             oldSystemCode, newSystemCode, description);
         _items.Add(item);
         Touch();

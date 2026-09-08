@@ -171,7 +171,25 @@ public static class ServiceExtensions
     {
         using var scope = services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        await db.Database.MigrateAsync();
+        var logger = scope.ServiceProvider.GetRequiredService<ILogger<AppDbContext>>();
+
+        const int maxAttempts = 6;
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                await db.Database.MigrateAsync();
+                return;
+            }
+            catch (Exception ex) when (attempt < maxAttempts)
+            {
+                var delay = TimeSpan.FromSeconds(Math.Pow(2, attempt));
+                logger.LogWarning(ex,
+                    "Falha ao aplicar migrations (tentativa {Attempt}/{MaxAttempts}). Tentando novamente em {Delay}s.",
+                    attempt, maxAttempts, delay.TotalSeconds);
+                await Task.Delay(delay);
+            }
+        }
     }
 
     private static string BuildConnectionString()

@@ -8,5 +8,6 @@ public enum PurchaseStatus
     EntregueOk,
     EntregueParcia,
     EntregueNaoConforme,
-    TotalmenteAtendido
+    TotalmenteAtendido,
+    Recusado
 }

@@ -103,6 +103,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(i => i.ProductName).HasMaxLength(255).IsRequired();
             e.Property(i => i.Quantity).HasColumnType("numeric(18,3)");
             e.Property(i => i.UnitOfMeasure).HasConversion<string>();
+            e.Property(i => i.Position).HasDefaultValue(0);
 
             e.HasOne(i => i.PurchaseRequest)
                 .WithMany(p => p.Items)

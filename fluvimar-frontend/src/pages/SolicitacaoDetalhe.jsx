@@ -8,6 +8,7 @@ import ConfirmModal from '../components/ConfirmModal'
 import Toast from '../components/Toast'
 import Button from '../components/Button'
 import Badge from '../components/Badge'
+import RecusarPedidoModal from '../components/RecusarPedidoModal'
 
 const STATUS_LABEL = {
   Solicitado:          'Solicitado',
@@ -17,6 +18,7 @@ const STATUS_LABEL = {
   EntregueParcia:      'Entregue Parcial',
   EntregueNaoConforme: 'Não Conforme',
   TotalmenteAtendido:  'Atendido',
+  Recusado:            'Recusado',
 }
 const STATUS_TONE = {
   Solicitado:          'info',
@@ -26,6 +28,7 @@ const STATUS_TONE = {
   EntregueParcia:      'orange',
   EntregueNaoConforme: 'danger',
   TotalmenteAtendido:  'success',
+  Recusado:            'danger',
 }
 
 function StatusBanner({ status }) {
@@ -404,6 +407,7 @@ function ItensEditor({ initialItems, isComprador, onChange }) {
 
 function EditSolicitante({ s, onSave, onCancel }) {
   const [fornecedor,    setFornecedor]    = useState(s.supplier ?? '')
+  const [descricao,     setDescricao]     = useState(s.description ?? '')
   const [justification, setJustification] = useState('')
   const [saving, setSaving] = useState(false)
   const [erro,   setErro]   = useState(null)
@@ -422,6 +426,7 @@ function EditSolicitante({ s, onSave, onCancel }) {
     try {
       await api.patch(`/api/purchase-requests/${s.id}/solicitante`, {
         supplier: fornecedor.trim(),
+        description: descricao.trim() || null,
         items: editItemsRef.current.map(item => ({
           id:            item.id   || null,
           productName:   item.productName,
@@ -453,6 +458,17 @@ function EditSolicitante({ s, onSave, onCancel }) {
           maxLength={255}
           onChange={e => setFornecedor(e.target.value)}
           placeholder="Nome do fornecedor"
+        />
+      </div>
+      <div className={styles.editField}>
+        <label className={styles.editLabel}>Descrição do pedido</label>
+        <textarea
+          className={styles.editTextarea}
+          value={descricao}
+          onChange={e => setDescricao(e.target.value)}
+          rows={2}
+          maxLength={2000}
+          placeholder="Observações gerais sobre este pedido (opcional)"
         />
       </div>
       <div className={styles.itensEditorWrap}>
@@ -549,7 +565,7 @@ function imprimirPedido(s) {
   const LABELS = {
     Solicitado: 'Solicitado', EmCotacao: 'Em Cotação', AguardandoEntrega: 'Aguard. Entrega',
     EntregueOk: 'Entregue OK', EntregueParcia: 'Entregue Parcial',
-    EntregueNaoConforme: 'Não Conforme', TotalmenteAtendido: 'Atendido',
+    EntregueNaoConforme: 'Não Conforme', TotalmenteAtendido: 'Atendido', Recusado: 'Recusado',
   }
   const COLORS = {
     Solicitado:          'background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe',
@@ -559,6 +575,7 @@ function imprimirPedido(s) {
     EntregueParcia:      'background:#ffedd5;color:#7c2d12;border:1px solid #fdba74',
     EntregueNaoConforme: 'background:#fee2e2;color:#7f1d1d;border:1px solid #fca5a5',
     TotalmenteAtendido:  'background:#dcfce7;color:#14532d;border:1px solid #86efac',
+    Recusado:            'background:#fee2e2;color:#7f1d1d;border:1px solid #fca5a5',
   }
 
   const esc = v => String(v ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
@@ -669,6 +686,7 @@ tbody tr:nth-child(even) td{background:#f8faff}
     <div class="info-row"><span class="info-lbl">Almoxarifado</span><span class="info-val">${esc(s.almoxarifadoName)}${s.almoxarifadoCode ? ' (' + esc(s.almoxarifadoCode) + ')' : ''}</span></div>
     <div class="info-row"><span class="info-lbl">Solicitante</span><span class="info-val">${esc(s.requesterName) || '—'}</span></div>
     ${s.buyerName ? `<div class="info-row"><span class="info-lbl">Comprador</span><span class="info-val">${esc(s.buyerName)}</span></div>` : ''}
+    ${s.description ? `<div class="info-row"><span class="info-lbl">Descrição</span><span class="info-val">${esc(s.description)}</span></div>` : ''}
   </div>
   <div class="info-col">
     <div class="info-row"><span class="info-lbl">Status</span><span class="info-val"><span class="badge" style="${stStyle}">${esc(stLabel)}</span></span></div>
@@ -739,6 +757,7 @@ export default function SolicitacaoDetalhe() {
   const navigate     = useNavigate()
   const { user }     = useAuth()
   const [s,        setS]        = useState(null)
+  const [auditLogs, setAuditLogs] = useState([])
   const [loading,  setLoading]  = useState(true)
   const [erro,     setErro]     = useState(null)
   const [editMode, setEditMode] = useState(false)
@@ -746,15 +765,28 @@ export default function SolicitacaoDetalhe() {
   const [deletando,     setDeletando]     = useState(false)
   const [menuOpen,        setMenuOpen]        = useState(false)
   const [statusModalOpen, setStatusModalOpen] = useState(false)
+  const [recusarModalOpen, setRecusarModalOpen] = useState(false)
   const [printErro,       setPrintErro]       = useState(null)
   const menuRef = useRef(null)
 
   function carregar() {
     setLoading(true)
-    api.get(`/api/purchase-requests/${id}`)
-      .then(res => setS(res.data))
+    Promise.all([
+      api.get(`/api/purchase-requests/${id}`),
+      api.get(`/api/purchase-requests/${id}/auditoria`),
+    ])
+      .then(([sRes, auditRes]) => {
+        setS(sRes.data)
+        setAuditLogs(auditRes.data)
+      })
       .catch(() => setErro('Solicitação não encontrada.'))
       .finally(() => setLoading(false))
+  }
+
+  async function handleRecusarConfirm(justification) {
+    await api.patch(`/api/purchase-requests/${id}/recusar`, { justification })
+    setRecusarModalOpen(false)
+    carregar()
   }
 
   async function handleDeletar() {
@@ -800,6 +832,7 @@ export default function SolicitacaoDetalhe() {
   const canEditComp = (canAlterarStatus || canEditarCompras) && (s.status === 'Solicitado' || s.status === 'EmCotacao')
   const canEdit     = canEditSol || canEditComp
   const canDelete   = hasPerm(user, PERMS.EXCLUIR_SOLIC) && s.status === 'Solicitado' && isDono
+  const canRecusar  = canAlterarStatus && s.status !== 'Recusado' && s.status !== 'TotalmenteAtendido'
   const hasCompra   = s.items?.some(i => i.supplier || i.orderNumber)
 
   return (
@@ -835,7 +868,7 @@ export default function SolicitacaoDetalhe() {
             Imprimir
           </button>
 
-          {(canAlterarStatus && s.nextAllowedStatuses?.length > 0 || (canEdit && !editMode) || canDelete) && (
+          {(canAlterarStatus && s.nextAllowedStatuses?.length > 0 || (canEdit && !editMode) || canDelete || canRecusar) && (
             <div className={styles.menuWrap} ref={menuRef}>
               <button className={styles.btnMenu} onClick={() => setMenuOpen(o => !o)} title="Mais ações" aria-haspopup="true" aria-expanded={menuOpen}>
                 <IconDots />
@@ -852,9 +885,14 @@ export default function SolicitacaoDetalhe() {
                       <IconPencil /> Editar itens
                     </button>
                   )}
+                  {canRecusar && (
+                    <button type="button" className={`${styles.menuItem} ${styles.menuItemDanger}`} role="menuitem" onClick={() => { setRecusarModalOpen(true); setMenuOpen(false) }}>
+                      <IconX /> Recusar pedido
+                    </button>
+                  )}
                   {canDelete && (
                     <>
-                      {(canAlterarStatus && s.nextAllowedStatuses?.length > 0 || (canEdit && !editMode)) && <div className={styles.menuDivider} />}
+                      {(canAlterarStatus && s.nextAllowedStatuses?.length > 0 || (canEdit && !editMode) || canRecusar) && <div className={styles.menuDivider} />}
                       <button type="button" className={`${styles.menuItem} ${styles.menuItemDanger}`} role="menuitem" onClick={() => { setDeletandoConf(true); setMenuOpen(false) }}>
                         <IconTrash /> Excluir
                       </button>
@@ -871,6 +909,14 @@ export default function SolicitacaoDetalhe() {
 
       {statusModalOpen && (
         <StatusChangeModal s={s} onClose={() => setStatusModalOpen(false)} onSaved={() => { setStatusModalOpen(false); carregar() }} />
+      )}
+
+      {recusarModalOpen && (
+        <RecusarPedidoModal
+          numero={s.requestNumber}
+          onClose={() => setRecusarModalOpen(false)}
+          onConfirm={handleRecusarConfirm}
+        />
       )}
 
       <ConfirmModal
@@ -919,6 +965,13 @@ export default function SolicitacaoDetalhe() {
         </div>
       </div>
 
+      {s.description && (
+        <div className={styles.descricaoBox}>
+          <span className={styles.descricaoLabel}>Descrição do pedido</span>
+          <p className={styles.descricaoText}>{s.description}</p>
+        </div>
+      )}
+
       <div className={styles.itensSection}>
         <h2 className={styles.itensTitulo}>
           Itens
@@ -926,6 +979,34 @@ export default function SolicitacaoDetalhe() {
         </h2>
         <ItensTable items={s.items} comCompra={hasCompra} />
       </div>
+
+      {auditLogs.length > 0 && (
+        <div className={styles.itensSection}>
+          <h2 className={styles.itensTitulo}>
+            Histórico de Observações
+            <Badge tone="neutral">{auditLogs.length}</Badge>
+          </h2>
+          <div className={styles.timeline}>
+            {auditLogs.map(log => (
+              <div className={styles.timelineItem} key={log.id}>
+                <span className={styles.timelineDot} />
+                <div>
+                  <p className={styles.timelineText}><strong>{log.changedByName}</strong></p>
+                  <p className={styles.timelineMeta}>{new Date(log.changedAt).toLocaleString('pt-BR')}</p>
+                  {log.justification && <p className={styles.motivo}>Motivo: {log.justification}</p>}
+                  {log.changes?.length > 0 && (
+                    <ul className={styles.changesList}>
+                      {log.changes.map((c, i) => (
+                        <li key={i}>{c.field}: {c.oldValue ?? '—'} → {c.newValue ?? '—'}</li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
     </div>
   )

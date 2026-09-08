@@ -20,11 +20,17 @@ public sealed class PurchaseItem
     public string? Supplier { get; private set; }
     public string? OrderNumber { get; private set; }
 
+    // Sem isto o Postgres/EF não garante a ordem dos itens ao recarregar a
+    // solicitação — a lista podia vir embaralhada entre um load e outro,
+    // fazendo parecer que quantidades de itens diferentes tinham "trocado".
+    public int Position { get; private set; }
+
     internal static PurchaseItem Create(
         Guid purchaseRequestId,
         string productName,
         decimal quantity,
         UnitOfMeasure unitOfMeasure,
+        int position,
         string? oldSystemCode = null,
         string? newSystemCode = null,
         string? description = null)
@@ -35,6 +41,7 @@ public sealed class PurchaseItem
             ProductName = productName.Trim(),
             Quantity = quantity,
             UnitOfMeasure = unitOfMeasure,
+            Position = position,
             OldSystemCode = oldSystemCode?.Trim(),
             NewSystemCode = newSystemCode?.Trim(),
             Description = description?.Trim()

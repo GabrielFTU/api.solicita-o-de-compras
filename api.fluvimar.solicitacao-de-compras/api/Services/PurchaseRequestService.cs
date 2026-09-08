@@ -28,7 +28,7 @@ public class PurchaseRequestService(AppDbContext db) : IPurchaseRequestService
             .Include(p => p.Almoxarifado)
             .Include(p => p.Requester)
             .Include(p => p.Buyer)
-            .Include(p => p.Items)
+            .Include(p => p.Items.OrderBy(i => i.Position))
             .AsQueryable();
 
         if (userRole == UserRole.Solicitante.ToString())
@@ -82,7 +82,7 @@ public class PurchaseRequestService(AppDbContext db) : IPurchaseRequestService
         var requester = await db.Users.FindAsync(requesterId)
             ?? throw new KeyNotFoundException("Solicitante não encontrado.");
 
-        var request = PurchaseRequest.Create(dto.AlmoxarifadoId, requesterId, requester.Name, dto.Supplier);
+        var request = PurchaseRequest.Create(dto.AlmoxarifadoId, requesterId, requester.Name, dto.Supplier, dto.Description);
         db.PurchaseRequests.Add(request);
 
         foreach (var item in dto.Items)
@@ -114,6 +114,9 @@ public class PurchaseRequestService(AppDbContext db) : IPurchaseRequestService
 
         var supplierChange = request.SetSupplier(dto.Supplier);
         if (supplierChange is not null) changes.Add(supplierChange);
+
+        var descriptionChange = request.SetDescription(dto.Description);
+        if (descriptionChange is not null) changes.Add(descriptionChange);
 
         changes.AddRange(ReconcileItems(request, dto.Items, includeBuyerFields: false));
 
@@ -252,6 +255,24 @@ public class PurchaseRequestService(AppDbContext db) : IPurchaseRequestService
         return ToDto(request);
     }
 
+    public async Task<PurchaseRequestDto> RecusarAsync(Guid id, RecusarPurchaseRequestDto dto, Guid userId)
+    {
+        var request = await FindAsync(id);
+        var editor = await db.Users.FindAsync(userId)
+            ?? throw new KeyNotFoundException("Usuário não encontrado.");
+
+        var change = request.Recusar();
+
+        if (request.BuyerId is null)
+            request.AssignBuyer(userId, null, editor.Name);
+
+        db.AuditLogs.Add(BuildAuditLog(request.Id, userId, editor.Name, dto.Justification, [change]));
+        await SaveWithConcurrencyRetryAsync();
+
+        await db.Entry(request).Reference(p => p.Buyer).LoadAsync();
+        return ToDto(request);
+    }
+
     public async Task DeleteAsync(Guid id, Guid userId)
     {
         var request = await db.PurchaseRequests.FindAsync(id)
@@ -360,7 +381,7 @@ public class PurchaseRequestService(AppDbContext db) : IPurchaseRequestService
             .Include(p => p.Almoxarifado)
             .Include(p => p.Requester)
             .Include(p => p.Buyer)
-            .Include(p => p.Items)
+            .Include(p => p.Items.OrderBy(i => i.Position))
             .FirstOrDefaultAsync(p => p.Id == id)
         ?? throw new KeyNotFoundException("Solicitação não encontrada.");
 
@@ -389,6 +410,7 @@ public class PurchaseRequestService(AppDbContext db) : IPurchaseRequestService
         Id: p.Id,
         RequestNumber: p.RequestNumber.ToString("D4"),
         Supplier: p.Supplier,
+        Description: p.Description,
         AlmoxarifadoName: p.Almoxarifado?.Name ?? string.Empty,
         AlmoxarifadoCode: p.Almoxarifado?.Code ?? string.Empty,
         RequesterId: p.RequesterId,

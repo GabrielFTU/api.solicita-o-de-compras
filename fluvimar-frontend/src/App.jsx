@@ -15,6 +15,7 @@ import Configuracoes from './pages/Configuracoes'
 import NfeRequests from './pages/NfeRequests'
 import NfeRequestForm from './pages/NfeRequestForm'
 import NfeRequestDetalhe from './pages/NfeRequestDetalhe'
+import EtiquetaProduto from './pages/EtiquetaProduto'
 
 function Layout({ children, flush }) {
   return (
@@ -89,6 +90,11 @@ export default function App() {
           <Route path="/recibos/:id/editar" element={
             <ProtectedRoute>
               <Layout><ReciboForm /></Layout>
+            </ProtectedRoute>
+          } />
+          <Route path="/etiquetas" element={
+            <ProtectedRoute>
+              <Layout><EtiquetaProduto /></Layout>
             </ProtectedRoute>
           } />
           <Route path="/admin/usuarios" element={
