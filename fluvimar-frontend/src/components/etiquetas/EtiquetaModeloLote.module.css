@@ -3,10 +3,10 @@
   height: 100mm;
   flex-shrink: 0;
   background: #fff;
-  color: #111;
+  color: #000;
   box-sizing: border-box;
-  border: 0.6mm solid #000;
-  padding: 4mm 5mm;
+  position: relative;
+  padding: 6.5mm 7mm;
   display: flex;
   flex-direction: column;
   gap: 1.5mm;
@@ -14,11 +14,24 @@
   font-family: 'DM Sans', Arial, Helvetica, sans-serif;
 }
 
-.lbl { font-weight: 600; font-size: 2.6mm; text-transform: uppercase; color: #8a8f98; }
-.val { font-size: 3mm; font-weight: 700; color: #111; }
+/* Borda recuada 3.5mm da beirada do papel, para não ser cortada por pequenos
+   desalinhamentos da impressora. */
+.etq::before {
+  content: '';
+  position: absolute;
+  top: 3.5mm;
+  right: 3.5mm;
+  bottom: 3.5mm;
+  left: 3.5mm;
+  border: 0.8mm solid #000;
+  pointer-events: none;
+}
+
+.lbl { font-weight: 600; font-size: 3.3mm; text-transform: uppercase; color: #000; }
+.val { font-size: 3.9mm; font-weight: 700; color: #000; }
 
 .linhaNome {
-  flex: 0 0 10mm;
+  flex: 0 0 12.5mm;
   box-sizing: border-box;
   overflow: hidden;
   display: -webkit-box;
@@ -27,14 +40,14 @@
   padding-bottom: 1mm;
   border-bottom: 0.3mm solid #000;
   line-height: 1.2;
-  font-size: 3.4mm;
+  font-size: 4.5mm;
   font-weight: 700;
   text-transform: uppercase;
 }
-.linhaNome .lbl { font-size: 2.6mm; color: #8a8f98; }
+.linhaNome .lbl { font-size: 3.3mm; color: #000; }
 
 .linhaTopo {
-  flex: 0 0 6.5mm;
+  flex: 0 0 7.5mm;
   box-sizing: border-box;
   display: flex;
   align-items: baseline;
@@ -43,7 +56,7 @@
   border-bottom: 0.3mm solid #000;
 }
 .campo { display: flex; align-items: baseline; gap: 1.8mm; }
-.campo .lbl { flex-shrink: 0; }
+.campo .lbl { flex-shrink: 0; white-space: nowrap; }
 .campo .val { text-transform: uppercase; }
 
 .grid {
@@ -51,11 +64,11 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   column-gap: 8mm;
-  row-gap: 1.6mm;
+  row-gap: 2mm;
   padding-bottom: 1.5mm;
-  border-bottom: 0.3mm dotted #999;
+  border-bottom: 0.3mm dotted #000;
 }
-.grid .campo .lbl { min-width: 26mm; }
+.grid .campo .lbl { min-width: 34mm; }
 
 .linhaBarcode {
   flex: 1 1 auto;
@@ -66,10 +79,10 @@
   gap: 6mm;
   padding-top: 1mm;
 }
-.barcodeCol { flex-shrink: 0; display: flex; flex-direction: column; align-items: center; }
-.barcodeCol img { display: block; height: 20mm; width: auto; max-width: 85mm; object-fit: contain; }
-.barcodeNum { font-size: 2.4mm; letter-spacing: 1px; margin-top: 1mm; }
+.barcodeCol { flex: 0 1 auto; min-width: 0; max-width: 85mm; display: flex; flex-direction: column; align-items: center; }
+.barcodeCol img { display: block; height: 24mm; width: auto; max-width: 100%; object-fit: contain; }
+.barcodeNum { font-size: 3mm; letter-spacing: 1px; margin-top: 1mm; }
 
 .marca { flex-shrink: 0; display: flex; flex-direction: column; align-items: flex-end; }
-.logo { display: block; height: 7mm; width: auto; object-fit: contain; }
-.site { font-size: 2.2mm; color: #666; margin-top: 0.8mm; white-space: nowrap; }
+.logo { display: block; height: 9mm; width: auto; max-width: 42mm; object-fit: contain; }
+.site { font-size: 2.8mm; color: #000; margin-top: 0.8mm; white-space: nowrap; }
