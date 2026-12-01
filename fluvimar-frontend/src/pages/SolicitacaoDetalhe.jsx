@@ -183,11 +183,6 @@ function ListaItens({ items }) {
   )
 }
 
-function valorCampo(field, v) {
-  if (v == null || v === '') return null
-  return field === 'Status' ? statusLabel(v) : v
-}
-
 function resumoEvento(log) {
   const st = log.changes?.find(c => c.field === 'Status')
   if (st?.newValue === 'Recusado') return 'recusou o pedido'
@@ -197,22 +192,76 @@ function resumoEvento(log) {
   return `editou o pedido (${n} ${n === 1 ? 'alteração' : 'alterações'})`
 }
 
-function Alteracao({ c }) {
-  const antes = valorCampo(c.field, c.oldValue)
-  const depois = valorCampo(c.field, c.newValue)
-  if (c.field === 'Item adicionado') {
-    return <li><span className={styles.mudCampo}>Item adicionado</span> <ins className={styles.mudNovo}>{depois}</ins></li>
+const PREFIXO_ITEM = /^\[([\s\S]*)\] (.+)$/
+
+function valorCampo(campo, v) {
+  if (v == null || v === '') return null
+  if (campo === 'Status') return statusLabel(v)
+  if (campo === 'Quantidade') return formatarQtd(String(v).replace(',', '.'))
+  return v
+}
+
+function agruparPorItem(changes) {
+  const grupos = []
+  const porItem = new Map()
+  for (const c of changes) {
+    const m = PREFIXO_ITEM.exec(c.field)
+    const item = m ? m[1] : ''
+    const campo = m ? m[2] : c.field
+    let grupo = porItem.get(item)
+    if (!grupo) {
+      grupo = { item, mudancas: [] }
+      porItem.set(item, grupo)
+      grupos.push(grupo)
+    }
+    grupo.mudancas.push({ ...c, campo })
   }
-  if (c.field === 'Item removido') {
-    return <li><span className={styles.mudCampo}>Item removido</span> <del className={styles.mudVelho}>{antes}</del></li>
+  for (const g of grupos) {
+    const novoNome = g.mudancas.find(c => c.campo === 'Nome do Produto')?.newValue
+    g.titulo = novoNome || g.item
+  }
+  return grupos
+}
+
+function Valor({ v, tipo }) {
+  if (!v) return <span className={styles.mudVazio}>vazio</span>
+  const Tag = tipo === 'antes' ? 'del' : 'ins'
+  return <Tag className={tipo === 'antes' ? styles.mudVelho : styles.mudNovo} title={v.length > 80 ? v : undefined}>{v}</Tag>
+}
+
+function Alteracao({ c }) {
+  const antes = valorCampo(c.campo, c.oldValue)
+  const depois = valorCampo(c.campo, c.newValue)
+  if (c.campo === 'Item adicionado') {
+    return <div><dt>Item adicionado</dt><dd><Valor v={depois} tipo="depois" /></dd></div>
+  }
+  if (c.campo === 'Item removido') {
+    return <div><dt>Item removido</dt><dd><Valor v={antes} tipo="antes" /></dd></div>
   }
   return (
-    <li>
-      <span className={styles.mudCampo}>{c.field}</span>{' '}
-      {antes ? <del className={styles.mudVelho}>{antes}</del> : <span className={styles.mudVazio}>vazio</span>}
-      <span className={styles.mudSeta} aria-label="para"><IconArrow /></span>
-      {depois ? <ins className={styles.mudNovo}>{depois}</ins> : <span className={styles.mudVazio}>vazio</span>}
-    </li>
+    <div>
+      <dt>{c.campo}</dt>
+      <dd>
+        <Valor v={antes} tipo="antes" />
+        <span className={styles.mudSeta} aria-label="para"><IconArrow /></span>
+        <Valor v={depois} tipo="depois" />
+      </dd>
+    </div>
+  )
+}
+
+function Mudancas({ changes }) {
+  return (
+    <div className={styles.mudancas}>
+      {agruparPorItem(changes).map(g => (
+        <div key={g.item || '_pedido'} className={g.item ? styles.mudGrupoItem : styles.mudGrupo}>
+          {g.item && <p className={styles.mudItem} title={g.titulo}>{g.titulo}</p>}
+          <dl className={styles.mudLista}>
+            {g.mudancas.map((c, i) => <Alteracao key={i} c={c} />)}
+          </dl>
+        </div>
+      ))}
+    </div>
   )
 }
 
@@ -241,11 +290,7 @@ function Historico({ logs, s }) {
 
               {log.justification && <p className={styles.observacao}>{log.justification}</p>}
 
-              {outras.length > 0 && (
-                <ul className={styles.mudancas}>
-                  {outras.map((c, i) => <Alteracao key={i} c={c} />)}
-                </ul>
-              )}
+              {outras.length > 0 && <Mudancas changes={outras} />}
             </div>
           </li>
         )
