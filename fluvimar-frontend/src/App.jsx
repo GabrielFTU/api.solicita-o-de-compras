@@ -1,27 +1,31 @@
+import { lazy, Suspense } from 'react'
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import { AuthProvider } from './context/AuthContext'
 import ProtectedRoute from './components/ProtectedRoute'
 import Sidebar from './components/Sidebar'
 import Login from './pages/Login'
-import SolicitacaoList from './pages/SolicitacaoList'
-import SolicitacaoForm from './pages/SolicitacaoForm'
-import SolicitacaoDetalhe from './pages/SolicitacaoDetalhe'
-import Kanban from './pages/Kanban'
-import Usuarios from './pages/Usuarios'
-import Recibos from './pages/Recibos'
-import ReciboForm from './pages/ReciboForm'
-import ReciboDetalhe from './pages/ReciboDetalhe'
-import Configuracoes from './pages/Configuracoes'
-import NfeRequests from './pages/NfeRequests'
-import NfeRequestForm from './pages/NfeRequestForm'
-import NfeRequestDetalhe from './pages/NfeRequestDetalhe'
-import EtiquetaProduto from './pages/EtiquetaProduto'
+
+const SolicitacaoList = lazy(() => import('./pages/SolicitacaoList'))
+const SolicitacaoForm = lazy(() => import('./pages/SolicitacaoForm'))
+const SolicitacaoDetalhe = lazy(() => import('./pages/SolicitacaoDetalhe'))
+const Kanban = lazy(() => import('./pages/Kanban'))
+const Usuarios = lazy(() => import('./pages/Usuarios'))
+const Recibos = lazy(() => import('./pages/Recibos'))
+const ReciboForm = lazy(() => import('./pages/ReciboForm'))
+const ReciboDetalhe = lazy(() => import('./pages/ReciboDetalhe'))
+const Configuracoes = lazy(() => import('./pages/Configuracoes'))
+const NfeRequests = lazy(() => import('./pages/NfeRequests'))
+const NfeRequestForm = lazy(() => import('./pages/NfeRequestForm'))
+const NfeRequestDetalhe = lazy(() => import('./pages/NfeRequestDetalhe'))
+const EtiquetaProduto = lazy(() => import('./pages/EtiquetaProduto'))
 
 function Layout({ children, flush }) {
   return (
-    <div style={{ display: 'flex', minHeight: '100vh' }}>
+    <div className="app-shell">
       <Sidebar />
-      <main style={{ flex: 1, minWidth: 0, ...(flush ? { padding: 0 } : {}) }}>{children}</main>
+      <main className={flush ? 'app-main app-main--flush' : 'app-main'}>
+        <Suspense fallback={<p className="app-carregando" role="status">Carregando…</p>}>{children}</Suspense>
+      </main>
     </div>
   )
 }

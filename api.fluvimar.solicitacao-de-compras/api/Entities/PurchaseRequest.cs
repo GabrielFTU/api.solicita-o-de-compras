@@ -28,6 +28,9 @@ public sealed class PurchaseRequest
     public DateTime CreatedAt { get; private set; }
     public DateTime UpdatedAt { get; private set; }
 
+    public DateTime? FirstOpenedAt { get; private set; }
+    public string? FirstOpenedByName { get; private set; }
+
     private List<PurchaseItem> _items = [];
     [BackingField(nameof(_items))]
     public IReadOnlyCollection<PurchaseItem> Items => _items;

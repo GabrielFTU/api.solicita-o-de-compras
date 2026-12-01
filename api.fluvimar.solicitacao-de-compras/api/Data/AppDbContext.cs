@@ -79,6 +79,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 
             e.HasIndex(p => p.RequestNumber).IsUnique();
             e.Property(p => p.Status).HasConversion<string>();
+            e.Property(p => p.FirstOpenedByName).HasMaxLength(200);
 
             e.HasOne(p => p.Almoxarifado)
                 .WithMany(a => a.PurchaseRequests)

@@ -19,7 +19,9 @@ public record PurchaseRequestDto(
     string[] NextAllowedStatuses,
     DateTime CreatedAt,
     DateTime UpdatedAt,
-    IEnumerable<PurchaseItemDto> Items
+    IEnumerable<PurchaseItemDto> Items,
+    DateTime? FirstOpenedAt,
+    string? FirstOpenedByName
 );
 
 public record PurchaseItemDto(

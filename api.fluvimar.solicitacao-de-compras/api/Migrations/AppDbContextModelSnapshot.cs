@@ -324,6 +324,13 @@ namespace PurchaseRequestApi.Migrations
                     b.Property<string>("Description")
                         .HasColumnType("text");
 
+                    b.Property<DateTime?>("FirstOpenedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("FirstOpenedByName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
                     b.Property<int>("RequestNumber")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("integer")

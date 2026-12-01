@@ -69,7 +69,30 @@ public class PurchaseRequestService(AppDbContext db) : IPurchaseRequestService
             if (!hasAccess)
                 throw new UnauthorizedAccessException("Sem permissão para acessar esta solicitação.");
         }
-        return ToDto(request);
+
+        var dto = ToDto(request);
+        if (request.FirstOpenedAt is null && request.RequesterId != userId)
+        {
+            var aberto = await RegistrarPrimeiraAberturaAsync(id, userId);
+            if (aberto is not null)
+                dto = dto with { FirstOpenedAt = aberto.Value.At, FirstOpenedByName = aberto.Value.Name };
+        }
+        return dto;
+    }
+
+    private async Task<(DateTime At, string Name)?> RegistrarPrimeiraAberturaAsync(Guid id, Guid userId)
+    {
+        var nome = await db.Users.Where(u => u.Id == userId).Select(u => u.Name).FirstOrDefaultAsync() ?? string.Empty;
+        if (nome.Length > 200) nome = nome[..200];
+        var agora = DateTime.UtcNow;
+
+        var linhas = await db.PurchaseRequests
+            .Where(p => p.Id == id && p.FirstOpenedAt == null)
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(p => p.FirstOpenedAt, agora)
+                .SetProperty(p => p.FirstOpenedByName, nome));
+
+        return linhas > 0 ? (agora, nome) : null;
     }
 
     public async Task<PurchaseRequestDto> CreateAsync(CreatePurchaseRequestDto dto, Guid requesterId, string requesterRole)
@@ -431,6 +454,8 @@ public class PurchaseRequestService(AppDbContext db) : IPurchaseRequestService
             UnitOfMeasure: i.UnitOfMeasure.ToString(),
             Supplier: i.Supplier,
             OrderNumber: i.OrderNumber
-        ))
+        )),
+        FirstOpenedAt: p.FirstOpenedAt,
+        FirstOpenedByName: p.FirstOpenedByName
     );
 }

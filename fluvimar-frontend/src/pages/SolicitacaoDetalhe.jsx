@@ -1,66 +1,76 @@
 import { useEffect, useRef, useState } from 'react'
-import { useParams, useNavigate } from 'react-router-dom'
+import { Link, useParams, useNavigate } from 'react-router-dom'
 import api from '../api/api'
 import { useAuth } from '../context/AuthContext'
 import styles from './SolicitacaoDetalhe.module.css'
 import { hasPerm, PERMS } from '../utils/permissions'
+import { ETAPAS, statusLabel, statusTone } from '../utils/status'
+import { UNIDADES, formatarQtd } from '../utils/unidades'
 import ConfirmModal from '../components/ConfirmModal'
 import Toast from '../components/Toast'
 import Button from '../components/Button'
-import Badge from '../components/Badge'
+import Select from '../components/Select'
+import StatusTag from '../components/StatusTag'
 import RecusarPedidoModal from '../components/RecusarPedidoModal'
 
-const STATUS_LABEL = {
-  Solicitado:          'Solicitado',
-  EmCotacao:           'Em Cotação',
-  AguardandoEntrega:   'Aguard. Entrega',
-  EntregueOk:          'Entregue OK',
-  EntregueParcia:      'Entregue Parcial',
-  EntregueNaoConforme: 'Não Conforme',
-  TotalmenteAtendido:  'Atendido',
-  Recusado:            'Recusado',
-}
-const STATUS_TONE = {
-  Solicitado:          'info',
-  EmCotacao:           'warning',
-  AguardandoEntrega:   'violet',
-  EntregueOk:          'success',
-  EntregueParcia:      'orange',
-  EntregueNaoConforme: 'danger',
-  TotalmenteAtendido:  'success',
-  Recusado:            'danger',
+const contarItens = n => `${n} ${n === 1 ? 'item' : 'itens'}`
+const dataHora = iso => {
+  const d = new Date(iso)
+  return `${d.toLocaleDateString('pt-BR')} às ${d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`
 }
 
-function StatusBanner({ status }) {
-  const tone  = STATUS_TONE[status] ?? 'neutral'
-  const label = STATUS_LABEL[status] ?? status
+const ico = {
+  width: 16, height: 16, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor',
+  strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true,
+}
+function IconBack()   { return <svg {...ico}><polyline points="15 18 9 12 15 6"/></svg> }
+function IconPencil() { return <svg {...ico}><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg> }
+function IconX()      { return <svg {...ico}><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg> }
+function IconTrash()  { return <svg {...ico}><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg> }
+function IconArrow()  { return <svg {...ico}><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg> }
+function IconPrint()  { return <svg {...ico}><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg> }
+function IconCheck()  { return <svg {...ico} width={12} height={12} strokeWidth={3.5}><polyline points="20 6 9 17 4 12"/></svg> }
+function IconDots() {
   return (
-    <div
-      className={styles.statusBanner}
-      style={{
-        background: `var(--tone-${tone}-bg)`,
-        color: `var(--tone-${tone}-text)`,
-        borderColor: `var(--tone-${tone}-border)`,
-      }}
-    >
-      <span className={styles.bannerDot} />
-      <div>
-        <span className={styles.bannerMeta}>Status atual do pedido</span>
-        <span className={styles.bannerLabel}>{label}</span>
-      </div>
-    </div>
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/>
+    </svg>
   )
 }
 
-const UNIDADES = ['UN','CX','KG','G','L','ML','M','CM','M2','M3','PC','PR','DZ','PCT','RL','GL','SC','TN']
+function TrilhaEtapas({ status, recusadoEm }) {
+  const recusado = status === 'Recusado'
+  const atual = recusado
+    ? ETAPAS.findIndex(e => e.status.includes(recusadoEm))
+    : ETAPAS.findIndex(e => e.status.includes(status))
 
-function InfoRow({ label, value, mono }) {
-  if (!value) return null
   return (
-    <div className={styles.infoRow}>
-      <dt className={styles.dt}>{label}</dt>
-      <dd className={`${styles.dd} ${mono ? styles.mono : ''}`}>{value}</dd>
-    </div>
+    <ol className={styles.trilha} aria-label="Etapas do pedido">
+      {ETAPAS.map((etapa, i) => {
+        const feita = i < atual || (!recusado && i === atual && status === 'TotalmenteAtendido')
+        const ehAtual = !recusado && i === atual && status !== 'TotalmenteAtendido'
+        const label = etapa.id === 'recebido' && etapa.status.includes(status) ? statusLabel(status) : etapa.label
+        const estado = feita ? 'feita' : ehAtual ? 'atual' : 'futura'
+        return (
+          <li
+            key={etapa.id}
+            className={`${styles.etapa} ${styles[`etapa_${estado}`]}`}
+            style={ehAtual ? { '--etapa-cor': `var(--status-${statusTone(status)})` } : undefined}
+            aria-current={ehAtual ? 'step' : undefined}
+          >
+            <span className={styles.etapaMarca} aria-hidden="true">{feita ? <IconCheck /> : i + 1}</span>
+            <span className={styles.etapaLabel}>{label}</span>
+            <span className="sr-only">{feita ? '(concluída)' : ehAtual ? '(etapa atual)' : ''}</span>
+          </li>
+        )
+      })}
+      {recusado && (
+        <li className={`${styles.etapa} ${styles.etapa_recusada}`} aria-current="step">
+          <span className={styles.etapaMarca} aria-hidden="true"><IconX /></span>
+          <span className={styles.etapaLabel}>Recusado</span>
+        </li>
+      )}
+    </ol>
   )
 }
 
@@ -73,73 +83,58 @@ function StatusChangeModal({ s, onClose, onSaved }) {
 
   async function handleSave() {
     if (justification.trim().length < 5) {
-      setJustErr('Justificativa obrigatória (mínimo 5 caracteres).')
+      setJustErr('Escreva pelo menos 5 caracteres.')
       return
     }
     setSaving(true); setErro(null)
     try {
-      await api.patch(`/api/purchase-requests/${s.id}/status`, {
-        newStatus: status,
-        justification,
-      })
+      await api.patch(`/api/purchase-requests/${s.id}/status`, { newStatus: status, justification })
       onSaved()
     } catch (err) {
-      setErro(err.response?.data?.message || err.response?.data?.title || 'Erro ao salvar.')
+      setErro(err.response?.data?.message || err.response?.data?.title || 'Não foi possível mudar a fase. Tente de novo.')
       setSaving(false)
     }
   }
 
-  function handleOverlayClick() {
-    if (!saving) onClose()
-  }
+  useEffect(() => {
+    function onKey(e) { if (e.key === 'Escape' && !saving) onClose() }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [saving, onClose])
 
   return (
-    <div className={styles.statusModalOverlay} onClick={handleOverlayClick} role="presentation">
-      <div className={styles.statusModal} onClick={e => e.stopPropagation()} role="dialog" aria-modal="true">
-        <h2 className={styles.statusModalTitle}>Mudar de fase</h2>
-        <p className={styles.statusModalSub}>Selecione a próxima fase de <strong>{s.requestNumber}</strong>.</p>
+    <div className={styles.modalOverlay} onClick={() => { if (!saving) onClose() }} role="presentation">
+      <div className={styles.modal} onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="titulo-fase">
+        <h2 id="titulo-fase" className={styles.modalTitle}>Mudar de fase</h2>
+        <p className={styles.modalSub}>Fase atual: <StatusTag status={s.status} /></p>
 
-        <div className={styles.statusChips}>
-          {s.nextAllowedStatuses.map(st => {
-            const tone = STATUS_TONE[st] ?? 'neutral'
-            return (
-              <label
-                key={st}
-                className={`${styles.statusChip} ${status === st ? styles.statusChipActive : ''}`}
-                style={{
-                  background: `var(--tone-${tone}-bg)`,
-                  color: `var(--tone-${tone}-text)`,
-                  borderColor: `var(--tone-${tone}-border)`,
-                }}
-              >
-                <input type="radio" name="statusModal" value={st} checked={status === st} onChange={() => setStatus(st)} className={styles.srOnly} />
-                {STATUS_LABEL[st] ?? st}
-              </label>
-            )
-          })}
-        </div>
+        <fieldset className={styles.faseOpcoes}>
+          <legend className={styles.fieldLabel}>Próxima fase</legend>
+          {s.nextAllowedStatuses.map(st => (
+            <label key={st} className={`${styles.faseOpcao} ${status === st ? styles.faseOpcaoOn : ''}`}>
+              <input type="radio" name="novaFase" value={st} checked={status === st} onChange={() => setStatus(st)} className={styles.radio} />
+              <StatusTag status={st} />
+            </label>
+          ))}
+        </fieldset>
 
-        {status && (
-          <div className={styles.quickStatusForm}>
-            <textarea
-              className={`${styles.editTextarea} ${justErr ? styles.textareaError : ''}`}
-              value={justification}
-              onChange={e => { setJustification(e.target.value); if (justErr) setJustErr(null) }}
-              onBlur={() => { if (justification.trim().length > 0 && justification.trim().length < 5) setJustErr('Justificativa obrigatória (mínimo 5 caracteres).') }}
-              rows={2}
-              placeholder="Justificativa da mudança (mín. 5 caracteres)"
-              autoFocus
-            />
-            {justErr && <p className={styles.editErro}>{justErr}</p>}
-          </div>
-        )}
-        {erro && <p className={styles.editErro}>{erro}</p>}
+        <label className={styles.fieldLabel} htmlFor="just-fase">Observação</label>
+        <textarea
+          id="just-fase"
+          className={`${styles.textarea} ${justErr ? styles.inputError : ''}`}
+          value={justification}
+          onChange={e => { setJustification(e.target.value); if (justErr) setJustErr(null) }}
+          rows={3}
+          placeholder="O que aconteceu? Fica registrado no histórico."
+          aria-invalid={!!justErr}
+          aria-describedby={justErr ? 'err-fase' : undefined}
+        />
+        {justErr && <p id="err-fase" className={styles.fieldErr}>{justErr}</p>}
+        {erro && <p className={styles.fieldErr} role="alert">{erro}</p>}
 
-        <div className={styles.editActions}>
+        <div className={styles.modalActions}>
           <Button variant="link" tone="neutral" onClick={onClose} disabled={saving}>Cancelar</Button>
-          <Button variant="primary" onClick={handleSave} disabled={!status} loading={saving}>
-            Confirmar
-          </Button>
+          <Button onClick={handleSave} disabled={!status} loading={saving}>Mudar fase</Button>
         </div>
       </div>
     </div>
@@ -160,146 +155,171 @@ function itemToInput(item) {
   }
 }
 
-function ItensTable({ items, comCompra = false }) {
-  if (!items?.length) return <p className={styles.semItens}>Nenhum item.</p>
+function ListaItens({ items }) {
+  if (!items?.length) return <p className={styles.vazio}>Nenhum item.</p>
   return (
-    <div className={styles.itensWrap}>
-      <table className={styles.itensTable}>
-        <thead>
-          <tr>
-            <th className={styles.thIdx}>#</th>
-            <th>Produto</th>
-            <th className={styles.thCod}>Cód. Seven</th>
-            <th className={styles.thCod}>Cód. Peon</th>
-            <th className={styles.thQtyH}>Qtd.</th>
-            {comCompra && <th className={styles.thForn}>Fornecedor</th>}
-            {comCompra && <th className={styles.thPed}>Nº Pedido</th>}
-          </tr>
-        </thead>
-        <tbody>
-          {items.map((item, i) => (
-            <tr key={item.id ?? i}>
-              <td className={styles.tdIdx}>{i + 1}</td>
-              <td>
-                <span className={styles.itemName}>{item.productName}</span>
-                {item.description && (
-                  <span className={styles.itemNote}>
-                    <IconNote /> {item.description}
-                  </span>
-                )}
-              </td>
-              <td className={styles.mono}>{item.oldSystemCode || <span className={styles.dash}>—</span>}</td>
-              <td className={styles.mono}>{item.newSystemCode || <span className={styles.dash}>—</span>}</td>
-              <td className={styles.tdQty}>{item.quantity} <span className={styles.unit}>{item.unitOfMeasure}</span></td>
-              {comCompra && <td className={styles.muted}>{item.supplier || <span className={styles.dash}>—</span>}</td>}
-              {comCompra && <td className={styles.mono}>{item.orderNumber || <span className={styles.dash}>—</span>}</td>}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <ol className={styles.itemList}>
+      {items.map((item, i) => (
+        <li key={item.id ?? i} className={styles.item}>
+          <span className={styles.itemNum} aria-hidden="true">{i + 1}</span>
+          <div className={styles.itemInfo}>
+            <span className={styles.itemName}>{item.productName}</span>
+            {item.description && <span className={styles.itemDesc}>{item.description}</span>}
+            {(item.oldSystemCode || item.newSystemCode || item.supplier || item.orderNumber) && (
+              <span className={styles.itemMeta}>
+                {item.oldSystemCode && <span>Seven {item.oldSystemCode}</span>}
+                {item.newSystemCode && <span>Peon {item.newSystemCode}</span>}
+                {item.supplier && <span>Fornecedor {item.supplier}</span>}
+                {item.orderNumber && <span>Pedido {item.orderNumber}</span>}
+              </span>
+            )}
+          </div>
+          <span className={styles.itemQty}>
+            {formatarQtd(item.quantity)} <span className={styles.itemUnit}>{item.unitOfMeasure}</span>
+          </span>
+        </li>
+      ))}
+    </ol>
+  )
+}
+
+function valorCampo(field, v) {
+  if (v == null || v === '') return null
+  return field === 'Status' ? statusLabel(v) : v
+}
+
+function resumoEvento(log) {
+  const st = log.changes?.find(c => c.field === 'Status')
+  if (st?.newValue === 'Recusado') return 'recusou o pedido'
+  if (st) return 'mudou a fase'
+  const n = log.changes?.length ?? 0
+  if (n === 0) return 'deixou uma observação'
+  return `editou o pedido (${n} ${n === 1 ? 'alteração' : 'alterações'})`
+}
+
+function Alteracao({ c }) {
+  const antes = valorCampo(c.field, c.oldValue)
+  const depois = valorCampo(c.field, c.newValue)
+  if (c.field === 'Item adicionado') {
+    return <li><span className={styles.mudCampo}>Item adicionado</span> <ins className={styles.mudNovo}>{depois}</ins></li>
+  }
+  if (c.field === 'Item removido') {
+    return <li><span className={styles.mudCampo}>Item removido</span> <del className={styles.mudVelho}>{antes}</del></li>
+  }
+  return (
+    <li>
+      <span className={styles.mudCampo}>{c.field}</span>{' '}
+      {antes ? <del className={styles.mudVelho}>{antes}</del> : <span className={styles.mudVazio}>vazio</span>}
+      <span className={styles.mudSeta} aria-label="para"><IconArrow /></span>
+      {depois ? <ins className={styles.mudNovo}>{depois}</ins> : <span className={styles.mudVazio}>vazio</span>}
+    </li>
+  )
+}
+
+function Historico({ logs, s }) {
+  return (
+    <ol className={styles.timeline}>
+      {logs.map(log => {
+        const st = log.changes?.find(c => c.field === 'Status')
+        const outras = log.changes?.filter(c => c.field !== 'Status') ?? []
+        return (
+          <li key={log.id} className={styles.evento}>
+            <span className={styles.avatar} aria-hidden="true">{(log.changedByName || '?').charAt(0)}</span>
+            <div className={styles.eventoCorpo}>
+              <p className={styles.eventoTopo}>
+                <strong>{log.changedByName}</strong> {resumoEvento(log)}
+                <time className={styles.eventoHora} dateTime={log.changedAt}>{dataHora(log.changedAt)}</time>
+              </p>
+
+              {st && (
+                <p className={styles.eventoFase}>
+                  {st.oldValue && <StatusTag status={st.oldValue} />}
+                  <span className={styles.mudSeta} aria-label="para"><IconArrow /></span>
+                  <StatusTag status={st.newValue} />
+                </p>
+              )}
+
+              {log.justification && <p className={styles.observacao}>{log.justification}</p>}
+
+              {outras.length > 0 && (
+                <ul className={styles.mudancas}>
+                  {outras.map((c, i) => <Alteracao key={i} c={c} />)}
+                </ul>
+              )}
+            </div>
+          </li>
+        )
+      })}
+      <li className={`${styles.evento} ${styles.eventoInicio}`}>
+        <span className={styles.avatar} aria-hidden="true">{(s.requesterName || '?').charAt(0)}</span>
+        <div className={styles.eventoCorpo}>
+          <p className={styles.eventoTopo}>
+            <strong>{s.requesterName}</strong> criou a solicitação
+            <time className={styles.eventoHora} dateTime={s.createdAt}>{dataHora(s.createdAt)}</time>
+          </p>
+        </div>
+      </li>
+    </ol>
   )
 }
 
 const ITEM_NOVO = { productName:'', description:'', quantity:'', unitOfMeasure:'UN', oldSystemCode:'', newSystemCode:'', supplier:'', orderNumber:'' }
 
-function IconPencil() {
-  return (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/>
-    </svg>
-  )
-}
-function IconX() {
-  return (
-    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-      <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
-    </svg>
-  )
-}
-function IconDots() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-      <circle cx="12" cy="5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="19" r="1.9"/>
-    </svg>
-  )
-}
-function IconArrowRight() {
-  return (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>
-    </svg>
-  )
-}
-function IconTrash() {
-  return (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
-      <path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/>
-    </svg>
-  )
-}
-function IconNote() {
-  return (
-    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
-    </svg>
-  )
-}
-
-function ItemEditRow({ item, isComprador, onSave, onCancel }) {
+function ItemEditForm({ item, isComprador, onSave, onCancel }) {
   const [f, setF] = useState(item)
   const valido = f.productName.trim() && parseFloat(f.quantity) > 0
   function set(field) { return e => setF(p => ({ ...p, [field]: e.target.value })) }
 
   return (
-    <tr className={styles.itemEditRow}>
-      <td />
-      <td colSpan={isComprador ? 7 : 5}>
-        <div className={styles.itemEditGrid}>
-          <div className={`${styles.ef} ${styles.efSpan2}`}>
-            <span className={styles.efl}>Produto *</span>
-            <input className={styles.ei} value={f.productName} onChange={set('productName')} maxLength={255} autoFocus />
+    <div className={styles.itemEdit}>
+      <div className={styles.editGrid}>
+        <label className={`${styles.ef} ${styles.efWide}`}>
+          <span className={styles.fieldLabel}>Produto <span className={styles.req} aria-hidden="true">*</span></span>
+          <input className={styles.input} value={f.productName} onChange={set('productName')} maxLength={255} autoFocus />
+        </label>
+        <div className={styles.ef}>
+          <span id="ed-qtd" className={styles.fieldLabel}>Quantidade <span className={styles.req} aria-hidden="true">*</span></span>
+          <div className={styles.qtyGroup}>
+            <input className={styles.qtyInput} type="number" inputMode="decimal" step="0.001" min="0.001" value={f.quantity} onChange={set('quantity')} aria-labelledby="ed-qtd" />
+            <Select
+              value={f.unitOfMeasure}
+              onChange={v => setF(p => ({ ...p, unitOfMeasure: v }))}
+              options={UNIDADES}
+              ariaLabel="Unidade de medida"
+              align="end"
+              className={styles.unitSelect}
+              triggerClassName={styles.unitTrigger}
+            />
           </div>
-          <div className={`${styles.ef} ${styles.efSpan2}`}>
-            <span className={styles.efl}>Descrição</span>
-            <input className={styles.ei} value={f.description} onChange={set('description')} />
-          </div>
-          <div className={styles.ef}>
-            <span className={styles.efl}>Qtd. *</span>
-            <input className={styles.ei} type="number" step="0.001" min="0.001" value={f.quantity} onChange={set('quantity')} />
-          </div>
-          <div className={styles.ef}>
-            <span className={styles.efl}>Unidade</span>
-            <select className={styles.es} value={f.unitOfMeasure} onChange={set('unitOfMeasure')}>
-              {UNIDADES.map(u => <option key={u} value={u}>{u}</option>)}
-            </select>
-          </div>
-          {isComprador && <>
-            <div className={styles.ef}>
-              <span className={styles.efl}>Cód. Seven</span>
-              <input className={styles.ei} value={f.oldSystemCode} onChange={set('oldSystemCode')} />
-            </div>
-            <div className={styles.ef}>
-              <span className={styles.efl}>Cód. Peon</span>
-              <input className={styles.ei} value={f.newSystemCode} onChange={set('newSystemCode')} />
-            </div>
-            <div className={styles.ef}>
-              <span className={styles.efl}>Fornecedor</span>
-              <input className={styles.ei} value={f.supplier} onChange={set('supplier')} placeholder="Nome do fornecedor" />
-            </div>
-            <div className={styles.ef}>
-              <span className={styles.efl}>Nº Pedido</span>
-              <input className={styles.ei} value={f.orderNumber} onChange={set('orderNumber')} placeholder="Nº do pedido" />
-            </div>
-          </>}
         </div>
-        <div className={styles.itemEditActions}>
-          <Button variant="primary" size="sm" onClick={() => onSave(f)} disabled={!valido}>Salvar item</Button>
-          <Button variant="link" tone="neutral" size="sm" onClick={onCancel}>Cancelar</Button>
-        </div>
-      </td>
-    </tr>
+        <label className={`${styles.ef} ${styles.efFull}`}>
+          <span className={styles.fieldLabel}>Especificação</span>
+          <input className={styles.input} value={f.description} onChange={set('description')} />
+        </label>
+        {isComprador && <>
+          <label className={styles.ef}>
+            <span className={styles.fieldLabel}>Código Seven</span>
+            <input className={styles.input} value={f.oldSystemCode} onChange={set('oldSystemCode')} />
+          </label>
+          <label className={styles.ef}>
+            <span className={styles.fieldLabel}>Código Peon</span>
+            <input className={styles.input} value={f.newSystemCode} onChange={set('newSystemCode')} />
+          </label>
+          <label className={styles.ef}>
+            <span className={styles.fieldLabel}>Fornecedor do item</span>
+            <input className={styles.input} value={f.supplier} onChange={set('supplier')} />
+          </label>
+          <label className={styles.ef}>
+            <span className={styles.fieldLabel}>Nº do pedido</span>
+            <input className={styles.input} value={f.orderNumber} onChange={set('orderNumber')} />
+          </label>
+        </>}
+      </div>
+      <div className={styles.itemEditActions}>
+        <Button variant="link" tone="neutral" size="sm" onClick={onCancel}>Cancelar</Button>
+        <Button size="sm" onClick={() => onSave(f)} disabled={!valido}>Salvar item</Button>
+      </div>
+    </div>
   )
 }
 
@@ -324,83 +344,73 @@ function ItensEditor({ initialItems, isComprador, onChange }) {
     commit(items.filter((_, i) => i !== idx))
   }
 
-  function updateQty(idx, qty) {
-    const next = items.map((it, i) => i === idx ? { ...it, quantity: qty } : it)
-    setItems(next)
-    onChange(next)
-  }
-
-  const hasSupplierOrOrder = items.some(i => i.supplier || i.orderNumber)
-  const showCompraCol = isComprador || hasSupplierOrOrder
-
   return (
-    <div>
-      <table className={styles.itensTable}>
-        <thead>
-          <tr>
-            <th className={styles.thIdx}>#</th>
-            <th>Produto</th>
-            {isComprador && <th className={styles.thCod}>Cód. Seven</th>}
-            {isComprador && <th className={styles.thCod}>Cód. Peon</th>}
-            <th className={styles.thQtyH}>Qtd.</th>
-            {showCompraCol && <th className={styles.thForn}>Fornecedor</th>}
-            {showCompraCol && <th className={styles.thPed}>Nº Pedido</th>}
-            <th className={styles.thAct}></th>
-          </tr>
-        </thead>
-        <tbody>
-          {items.map((item, i) => (
-            editIdx === i
-              ? <ItemEditRow key={i} item={item} isComprador={isComprador} onSave={d => saveItem(i, d)} onCancel={() => setEditIdx(null)} />
-              : (
-                <tr key={i} className={styles.editableRow}>
-                  <td className={styles.tdIdx}>{i + 1}</td>
-                  <td>
-                    <span className={styles.itemName}>{item.productName}</span>
-                    {item.description && (
-                      <span className={styles.itemNote}>
-                        <IconNote /> {item.description}
-                      </span>
-                    )}
-                  </td>
-                  {isComprador && <td className={styles.mono}>{item.oldSystemCode || <span className={styles.dash}>—</span>}</td>}
-                  {isComprador && <td className={styles.mono}>{item.newSystemCode || <span className={styles.dash}>—</span>}</td>}
-                  <td className={styles.tdQty}>
-                    <input
-                      type="number"
-                      className={styles.qtyInput}
-                      value={item.quantity}
-                      onChange={e => updateQty(i, e.target.value)}
-                      min="0.001"
-                      step="0.001"
-                      disabled={editIdx !== null}
-                    />
-                    <span className={styles.unit}>{item.unitOfMeasure}</span>
-                  </td>
-                  {showCompraCol && <td className={styles.muted}>{item.supplier || <span className={styles.dash}>—</span>}</td>}
-                  {showCompraCol && <td className={styles.mono}>{item.orderNumber || <span className={styles.dash}>—</span>}</td>}
-                  <td className={styles.tdRowActions}>
-                    <Button variant="link" size="sm" className={styles.rowBtn} onClick={() => setEditIdx(i)} disabled={editIdx !== null} title="Editar campos do item">
-                      <IconPencil />
-                    </Button>
-                    <Button variant="link" tone="danger" size="sm" className={styles.rowBtn} onClick={() => removeItem(i)} disabled={editIdx !== null} title="Remover item">
-                      <IconX />
-                    </Button>
-                  </td>
-                </tr>
-              )
-          ))}
-
-          {editIdx === 'new' && (
-            <ItemEditRow item={ITEM_NOVO} isComprador={isComprador} onSave={d => saveItem('new', d)} onCancel={() => setEditIdx(null)} />
-          )}
-        </tbody>
-      </table>
+    <div className={styles.editorWrap}>
+      <ol className={styles.itemList}>
+        {items.map((item, i) => (
+          editIdx === i
+            ? <li key={i} className={styles.itemEditing}><ItemEditForm item={item} isComprador={isComprador} onSave={d => saveItem(i, d)} onCancel={() => setEditIdx(null)} /></li>
+            : (
+              <li key={i} className={styles.item}>
+                <span className={styles.itemNum} aria-hidden="true">{i + 1}</span>
+                <div className={styles.itemInfo}>
+                  <span className={styles.itemName}>{item.productName}</span>
+                  {item.description && <span className={styles.itemDesc}>{item.description}</span>}
+                  {(item.oldSystemCode || item.newSystemCode || item.supplier || item.orderNumber) && (
+                    <span className={styles.itemMeta}>
+                      {item.oldSystemCode && <span>Seven {item.oldSystemCode}</span>}
+                      {item.newSystemCode && <span>Peon {item.newSystemCode}</span>}
+                      {item.supplier && <span>Fornecedor {item.supplier}</span>}
+                      {item.orderNumber && <span>Pedido {item.orderNumber}</span>}
+                    </span>
+                  )}
+                </div>
+                <span className={styles.itemQty}>
+                  {formatarQtd(item.quantity)} <span className={styles.itemUnit}>{item.unitOfMeasure}</span>
+                </span>
+                <span className={styles.itemActions}>
+                  <button type="button" className={styles.rowBtn} onClick={() => setEditIdx(i)} disabled={editIdx !== null} title="Editar item">
+                    <IconPencil /><span className="sr-only">Editar {item.productName}</span>
+                  </button>
+                  <button type="button" className={`${styles.rowBtn} ${styles.rowBtnDel}`} onClick={() => removeItem(i)} disabled={editIdx !== null} title="Remover item">
+                    <IconTrash /><span className="sr-only">Remover {item.productName}</span>
+                  </button>
+                </span>
+              </li>
+            )
+        ))}
+        {editIdx === 'new' && (
+          <li className={styles.itemEditing}>
+            <ItemEditForm item={ITEM_NOVO} isComprador={isComprador} onSave={d => saveItem('new', d)} onCancel={() => setEditIdx(null)} />
+          </li>
+        )}
+      </ol>
       {editIdx === null && (
-        <Button variant="link" className={styles.addItemBtn} onClick={() => setEditIdx('new')}>
-          + Adicionar item
+        <Button variant="secondary" size="sm" className={styles.addItemBtn} onClick={() => setEditIdx('new')}>
+          Adicionar item
         </Button>
       )}
+    </div>
+  )
+}
+
+function CampoJustificativa({ value, onChange, erro }) {
+  return (
+    <div className={styles.ef}>
+      <label className={styles.fieldLabel} htmlFor="just-edicao">
+        Motivo da alteração <span className={styles.req} aria-hidden="true">*</span>
+      </label>
+      <textarea
+        id="just-edicao"
+        className={`${styles.textarea} ${erro ? styles.inputError : ''}`}
+        value={value}
+        onChange={onChange}
+        rows={2}
+        placeholder="Fica registrado no histórico"
+        aria-invalid={!!erro}
+        aria-describedby={erro ? 'err-just' : undefined}
+      />
+      {erro && <p id="err-just" className={styles.fieldErr}>{erro}</p>}
     </div>
   )
 }
@@ -419,7 +429,7 @@ function EditSolicitante({ s, onSave, onCancel }) {
     e.preventDefault()
     if (!fornecedor.trim()) return
     if (justification.trim().length < 5) {
-      setJustErr('Justificativa obrigatória (mínimo 5 caracteres).')
+      setJustErr('Escreva pelo menos 5 caracteres.')
       return
     }
     setSaving(true); setErro(null)
@@ -442,55 +452,28 @@ function EditSolicitante({ s, onSave, onCancel }) {
       })
       onSave()
     } catch (err) {
-      setErro(err.response?.data?.message || err.response?.data?.title || 'Erro ao salvar.')
+      setErro(err.response?.data?.message || err.response?.data?.title || 'Não foi possível salvar. Tente de novo.')
     } finally { setSaving(false) }
   }
 
   return (
     <form className={styles.editForm} onSubmit={handleSubmit} noValidate>
-      <p className={styles.editInfo}>Edite os itens abaixo. Apenas solicitações com status <strong>Solicitado</strong> podem ser alteradas.</p>
-      <div className={styles.editField}>
-        <label className={styles.editLabel}>Fornecedor <span className={styles.req}>*</span></label>
-        <input
-          className={styles.editInput}
-          type="text"
-          value={fornecedor}
-          maxLength={255}
-          onChange={e => setFornecedor(e.target.value)}
-          placeholder="Nome do fornecedor"
-        />
+      <div className={styles.editRow}>
+        <div className={styles.ef}>
+          <label className={styles.fieldLabel} htmlFor="ed-forn">Fornecedor <span className={styles.req} aria-hidden="true">*</span></label>
+          <input id="ed-forn" className={styles.input} type="text" value={fornecedor} maxLength={255} onChange={e => setFornecedor(e.target.value)} />
+        </div>
+        <div className={styles.ef}>
+          <label className={styles.fieldLabel} htmlFor="ed-desc">Observações</label>
+          <input id="ed-desc" className={styles.input} value={descricao} onChange={e => setDescricao(e.target.value)} maxLength={2000} />
+        </div>
       </div>
-      <div className={styles.editField}>
-        <label className={styles.editLabel}>Descrição do pedido</label>
-        <textarea
-          className={styles.editTextarea}
-          value={descricao}
-          onChange={e => setDescricao(e.target.value)}
-          rows={2}
-          maxLength={2000}
-          placeholder="Observações gerais sobre este pedido (opcional)"
-        />
-      </div>
-      <div className={styles.itensEditorWrap}>
-        <ItensEditor initialItems={s.items ?? []} isComprador={false} onChange={items => { editItemsRef.current = items; setItemCount(items.length) }} />
-      </div>
-      <div className={styles.editField}>
-        <label className={styles.editLabel}>Justificativa <span className={styles.req}>*</span></label>
-        <textarea
-          className={`${styles.editTextarea} ${justErr ? styles.textareaError : ''}`}
-          value={justification}
-          onChange={e => { setJustification(e.target.value); if (justErr) setJustErr(null) }}
-          rows={2}
-          placeholder="Descreva o motivo da alteração (mín. 5 caracteres)"
-        />
-        {justErr && <p className={styles.editErro}>{justErr}</p>}
-      </div>
-      {erro && <p className={styles.editErro}>{erro}</p>}
+      <ItensEditor initialItems={s.items ?? []} isComprador={false} onChange={items => { editItemsRef.current = items; setItemCount(items.length) }} />
+      <CampoJustificativa value={justification} erro={justErr} onChange={e => { setJustification(e.target.value); if (justErr) setJustErr(null) }} />
+      {erro && <p className={styles.fieldErr} role="alert">{erro}</p>}
       <div className={styles.editActions}>
         <Button variant="link" tone="neutral" onClick={onCancel}>Cancelar</Button>
-        <Button variant="primary" type="submit" disabled={itemCount === 0 || !fornecedor.trim()} loading={saving}>
-          Salvar alterações
-        </Button>
+        <Button type="submit" disabled={itemCount === 0 || !fornecedor.trim()} loading={saving}>Salvar alterações</Button>
       </div>
     </form>
   )
@@ -507,7 +490,7 @@ function EditComprador({ s, onSave, onCancel }) {
   async function handleSubmit(e) {
     e.preventDefault()
     if (justification.trim().length < 5) {
-      setJustErr('Justificativa obrigatória (mínimo 5 caracteres).')
+      setJustErr('Escreva pelo menos 5 caracteres.')
       return
     }
     setSaving(true); setErro(null)
@@ -529,38 +512,23 @@ function EditComprador({ s, onSave, onCancel }) {
       })
       onSave()
     } catch (err) {
-      setErro(err.response?.data?.message || err.response?.data?.title || 'Erro ao salvar.')
+      setErro(err.response?.data?.message || err.response?.data?.title || 'Não foi possível salvar. Tente de novo.')
     } finally { setSaving(false) }
   }
 
   return (
     <form className={styles.editForm} onSubmit={handleSubmit} noValidate>
-      <div className={styles.itensEditorWrap}>
-        <ItensEditor initialItems={s.items ?? []} isComprador={true} onChange={items => { editItemsRef.current = items; setItemCount(items.length) }} />
-      </div>
-      <div className={styles.editField}>
-        <label className={styles.editLabel}>Justificativa <span className={styles.req}>*</span></label>
-        <textarea
-          className={`${styles.editTextarea} ${justErr ? styles.textareaError : ''}`}
-          value={justification}
-          onChange={e => { setJustification(e.target.value); if (justErr) setJustErr(null) }}
-          rows={2}
-          placeholder="Descreva o motivo da atualização (mín. 5 caracteres)"
-        />
-        {justErr && <p className={styles.editErro}>{justErr}</p>}
-      </div>
-      {erro && <p className={styles.editErro}>{erro}</p>}
+      <ItensEditor initialItems={s.items ?? []} isComprador={true} onChange={items => { editItemsRef.current = items; setItemCount(items.length) }} />
+      <CampoJustificativa value={justification} erro={justErr} onChange={e => { setJustification(e.target.value); if (justErr) setJustErr(null) }} />
+      {erro && <p className={styles.fieldErr} role="alert">{erro}</p>}
       <div className={styles.editActions}>
         <Button variant="link" tone="neutral" onClick={onCancel}>Cancelar</Button>
-        <Button variant="primary" type="submit" disabled={itemCount === 0} loading={saving}>
-          Salvar alterações
-        </Button>
+        <Button type="submit" disabled={itemCount === 0} loading={saving}>Salvar alterações</Button>
       </div>
     </form>
   )
 }
 
-// ── Impressão do pedido ──────────────────────────────
 function imprimirPedido(s) {
   const LABELS = {
     Solicitado: 'Solicitado', EmCotacao: 'Em Cotação', AguardandoEntrega: 'Aguard. Entrega',
@@ -579,10 +547,10 @@ function imprimirPedido(s) {
   }
 
   const esc = v => String(v ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
-  const fmtDate = d => { try { return new Date(d).toLocaleString('pt-BR') } catch { return '' } }
+  const fmtDate = d => { try { const x = new Date(d); return `${x.toLocaleDateString('pt-BR')} às ${x.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}` } catch { return '' } }
   const fmtQty  = q => { const n = parseFloat(q); return isNaN(n) ? esc(q) : n.toLocaleString('pt-BR',{minimumFractionDigits:0,maximumFractionDigits:3}) }
 
-  const now        = new Date().toLocaleString('pt-BR')
+  const now        = fmtDate(new Date())
   const logoUrl    = window.location.origin + '/fluvimar_frase.png'
   const stLabel    = LABELS[s.status]  ?? s.status
   const stStyle    = COLORS[s.status]  ?? 'background:#f3f4f6;color:#374151'
@@ -591,16 +559,16 @@ function imprimirPedido(s) {
 
   const rows = items.map((item, i) => `
     <tr>
-      <td style="text-align:center;font-weight:600;color:#9ca3af;font-size:10px">${i + 1}</td>
+      <td style="text-align:center;font-weight:600;color:#4b5563;font-size:10px">${i + 1}</td>
       <td>
         <div style="font-weight:600;color:#111827">${esc(item.productName)}</div>
         ${item.description ? `<div style="font-size:9px;color:#6b7280;margin-top:2px">${esc(item.description)}</div>` : ''}
       </td>
-      <td style="font-family:monospace;font-size:9.5px;color:#374151">${esc(item.oldSystemCode) || '<span style="color:#d1d5db">—</span>'}</td>
-      <td style="font-family:monospace;font-size:9.5px;color:#374151">${esc(item.newSystemCode) || '<span style="color:#d1d5db">—</span>'}</td>
+      <td style="font-family:monospace;font-size:9.5px;color:#374151">${esc(item.oldSystemCode) || '<span style="color:#9ca3af">—</span>'}</td>
+      <td style="font-family:monospace;font-size:9.5px;color:#374151">${esc(item.newSystemCode) || '<span style="color:#9ca3af">—</span>'}</td>
       <td style="text-align:right;font-weight:600">${fmtQty(item.quantity)}</td>
       <td style="text-align:center;color:#6b7280">${esc(item.unitOfMeasure)}</td>
-      ${hasCompra ? `<td>${esc(item.supplier) || '<span style="color:#d1d5db">—</span>'}</td><td style="font-family:monospace;font-size:9.5px">${esc(item.orderNumber) || '<span style="color:#d1d5db">—</span>'}</td>` : ''}
+      ${hasCompra ? `<td>${esc(item.supplier) || '<span style="color:#9ca3af">—</span>'}</td><td style="font-family:monospace;font-size:9.5px">${esc(item.orderNumber) || '<span style="color:#9ca3af">—</span>'}</td>` : ''}
     </tr>`).join('')
 
   const html = `<!DOCTYPE html>
@@ -608,51 +576,49 @@ function imprimirPedido(s) {
 <title>Solicitação de Compra — ${esc(s.requestNumber)}</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-body{font-family:Arial,Helvetica,sans-serif;font-size:11px;color:#1a1a2e;background:#fff;padding:26px 32px}
-/* ── Cabeçalho ── */
-.hdr{display:flex;align-items:flex-start;justify-content:space-between;padding-bottom:14px;border-bottom:3px solid #0032a0;margin-bottom:20px}
+body{font-family:Arial,Helvetica,sans-serif;font-size:11px;color:#1a1a2e;background:#e6eaf0}
+.sheet{width:210mm;max-width:calc(100% - 32px);min-height:297mm;margin:24px auto 40px;padding:14mm 12mm 12mm;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12),0 10px 30px rgba(0,0,0,.10)}
+.hdr{display:flex;flex-direction:column;align-items:center;gap:10px;padding-bottom:14px;border-bottom:3px solid #0032a0;margin-bottom:20px;text-align:center}
 .logo{height:38px;width:auto}
-.doc-info{text-align:right}
+.doc-info{text-align:center}
 .doc-info h1{font-size:18px;font-weight:700;color:#0032a0;text-transform:uppercase;letter-spacing:.6px}
 .doc-info .num{font-size:13px;font-weight:700;color:#111827;margin-top:4px}
-.doc-info .emit{font-size:9px;color:#9ca3af;margin-top:3px;letter-spacing:.2px}
-/* ── Seções ── */
+.doc-info .emit{font-size:9px;color:#4b5563;margin-top:3px;letter-spacing:.2px}
 .sec{font-size:8.5px;font-weight:700;text-transform:uppercase;letter-spacing:.9px;color:#fff;background:#0032a0;padding:5px 14px;border-radius:4px 4px 0 0}
-/* ── Grid de infos ── */
-.info-wrap{display:flex;border:1px solid #c8d0e4;border-top:none;margin-bottom:20px;border-radius:0 0 6px 6px;overflow:hidden}
+.info-wrap{display:flex;border:1px solid #000;border-top:none;margin-bottom:20px;border-radius:0 0 6px 6px;overflow:hidden}
 .info-col{flex:1;padding:10px 14px}
-.info-col+.info-col{border-left:1px solid #e2e6f0}
-.info-row{display:flex;align-items:baseline;gap:8px;padding:4px 0;border-bottom:1px solid #f0f2f8}
+.info-col+.info-col{border-left:1px solid #b8c2d0}
+.info-row{display:flex;align-items:baseline;gap:8px;padding:5px 0;border-bottom:1px solid #d3dae4}
 .info-row:last-child{border-bottom:none}
-.info-lbl{font-size:8px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:#6b7280;min-width:90px;flex-shrink:0}
-.info-val{font-size:11px;font-weight:500;color:#111827}
+.info-lbl{font-size:8px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:#4b5563;min-width:90px;flex-shrink:0}
+.info-val{font-size:11px;font-weight:500;color:#111827;white-space:nowrap}
 .badge{display:inline-block;padding:2px 10px;border-radius:99px;font-size:9px;font-weight:700}
-/* ── Tabela de itens ── */
-table{width:100%;border-collapse:collapse;margin-bottom:20px;border-radius:0 0 6px 6px;overflow:hidden}
-thead tr th{background:#0032a0;color:#fff;padding:7px 10px;font-size:8px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;text-align:left;border:1px solid #001f6e;white-space:nowrap}
-td{padding:7px 10px;border:1px solid #e2e6f0;vertical-align:top;color:#374151;font-size:10.5px}
+table{width:100%;border-collapse:collapse;margin-bottom:20px}
+thead tr th{background:#0032a0;color:#fff;padding:7px 10px;font-size:8px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;text-align:left;border:1px solid #000;white-space:nowrap}
+td{padding:7px 10px;border:1px solid #000;vertical-align:top;color:#374151;font-size:10.5px}
 tbody tr:nth-child(even) td{background:#f8faff}
-/* ── Assinaturas ── */
-.sigs{display:flex;gap:40px;margin-top:44px;padding-top:20px;border-top:1px solid #e2e6f0}
+.sigs{display:flex;gap:40px;margin-top:44px;padding-top:20px}
 .sig{flex:1;text-align:center}
 .sig-space{height:38px}
-.sig-line{border-top:1.5px solid #374151;margin-bottom:6px}
+.sig-line{border-top:1.5px solid #000;margin-bottom:6px}
 .sig-name{font-size:10.5px;font-weight:600;color:#111827;min-height:15px}
-.sig-role{font-size:8px;color:#9ca3af;text-transform:uppercase;letter-spacing:.5px;margin-top:1px}
-/* ── Rodapé ── */
-.foot{display:flex;justify-content:space-between;margin-top:20px;padding-top:8px;border-top:1px solid #f0f2f8;font-size:8.5px;color:#c2c8d4}
-/* ── Barra de preview ── */
-.preview-bar{display:flex;align-items:center;justify-content:space-between;background:#f0f4ff;border-bottom:2px solid #0032a0;padding:10px 24px;position:sticky;top:0;z-index:10;gap:12px}
-.preview-bar-title{font-size:12px;font-weight:700;color:#0032a0;text-transform:uppercase;letter-spacing:.5px}
-.preview-bar-actions{display:flex;gap:10px}
-.btn-print{background:#0032a0;color:#fff;border:none;border-radius:6px;padding:7px 20px;font-size:12px;font-weight:700;cursor:pointer;letter-spacing:.3px;font-family:Arial,Helvetica,sans-serif}
-.btn-print:hover{background:#002080}
-.btn-close{background:#fff;color:#374151;border:1.5px solid #c8d0e4;border-radius:6px;padding:7px 16px;font-size:12px;font-weight:600;cursor:pointer;font-family:Arial,Helvetica,sans-serif}
-.btn-close:hover{background:#f3f4f6}
-/* ── Impressão ── */
+.sig-role{font-size:8px;color:#4b5563;text-transform:uppercase;letter-spacing:.5px;margin-top:1px}
+.foot{display:flex;justify-content:space-between;margin-top:20px;padding-top:8px;border-top:1px solid #d3dae4;font-size:8.5px;color:#6b7280}
+.preview-bar{position:sticky;top:0;z-index:10;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 20px;background:#fff;border-bottom:1px solid #d6dee8;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.preview-bar-title{font-size:14px;font-weight:700;color:#13233a}
+.preview-bar-title span{margin-left:8px;font-weight:400;color:#5b6b80}
+.preview-bar-actions{display:flex;gap:8px}
+.btn{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 16px;border-radius:6px;font-family:Arial,Helvetica,sans-serif;font-size:13px;font-weight:700;cursor:pointer}
+.btn svg{width:15px;height:15px}
+.btn-print{background:#0270e0;color:#fff;border:1px solid #0270e0}
+.btn-print:hover{background:#015bb8;border-color:#015bb8}
+.btn-close{background:#fff;color:#13233a;border:1px solid #c3cedb}
+.btn-close:hover{background:#f3f6f9}
+.btn:focus-visible{outline:2px solid #0270e0;outline-offset:2px}
 @media print{
-  body{padding:0}
+  body{background:#fff}
   .preview-bar{display:none}
+  .sheet{width:auto;max-width:none;min-height:0;margin:0;padding:0;box-shadow:none}
   @page{margin:14mm 12mm 12mm 12mm;size:A4 portrait}
   thead{display:table-header-group}
   tr{page-break-inside:avoid}
@@ -661,14 +627,17 @@ tbody tr:nth-child(even) td{background:#f8faff}
 </style></head><body>
 
 <div class="preview-bar">
-  <span class="preview-bar-title">Pré-visualização do Pedido</span>
+  <span class="preview-bar-title">Pré-visualização<span>Solicitação ${esc(s.requestNumber)}</span></span>
   <div class="preview-bar-actions">
-    <button class="btn-close" onclick="window.close()">✕ Fechar</button>
-    <button class="btn-print" onclick="window.print()">🖨 Imprimir</button>
+    <button type="button" class="btn btn-close" onclick="window.close()">Fechar</button>
+    <button type="button" class="btn btn-print" onclick="window.print()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+      Imprimir ou salvar PDF
+    </button>
   </div>
 </div>
 
-<div style="padding:26px 32px">
+<div class="sheet">
 <div class="hdr">
   <img src="${logoUrl}" alt="Fluvimar" class="logo" onerror="this.style.display='none'">
   <div class="doc-info">
@@ -682,11 +651,11 @@ tbody tr:nth-child(even) td{background:#f8faff}
 <div class="info-wrap">
   <div class="info-col">
     <div class="info-row"><span class="info-lbl">Nº Solicitação</span><span class="info-val">${esc(s.requestNumber)}</span></div>
-    <div class="info-row"><span class="info-lbl">Fornecedor</span><span class="info-val">${esc(s.supplier) || '—'}</span></div>
-    <div class="info-row"><span class="info-lbl">Almoxarifado</span><span class="info-val">${esc(s.almoxarifadoName)}${s.almoxarifadoCode ? ' (' + esc(s.almoxarifadoCode) + ')' : ''}</span></div>
+    <div class="info-row"><span class="info-lbl">Fornecedor</span><span class="info-val" style="white-space:normal">${esc(s.supplier) || '—'}</span></div>
+    <div class="info-row"><span class="info-lbl">Almoxarifado</span><span class="info-val" style="white-space:normal">${esc(s.almoxarifadoName)}${s.almoxarifadoCode ? ' (' + esc(s.almoxarifadoCode) + ')' : ''}</span></div>
     <div class="info-row"><span class="info-lbl">Solicitante</span><span class="info-val">${esc(s.requesterName) || '—'}</span></div>
     ${s.buyerName ? `<div class="info-row"><span class="info-lbl">Comprador</span><span class="info-val">${esc(s.buyerName)}</span></div>` : ''}
-    ${s.description ? `<div class="info-row"><span class="info-lbl">Descrição</span><span class="info-val">${esc(s.description)}</span></div>` : ''}
+    ${s.description ? `<div class="info-row"><span class="info-lbl">Descrição</span><span class="info-val" style="white-space:normal">${esc(s.description)}</span></div>` : ''}
   </div>
   <div class="info-col">
     <div class="info-row"><span class="info-lbl">Status</span><span class="info-val"><span class="badge" style="${stStyle}">${esc(stLabel)}</span></span></div>
@@ -742,9 +711,10 @@ tbody tr:nth-child(even) td{background:#f8faff}
 </div>
 
 </div>
+<script>document.addEventListener("keydown",function(e){if(e.key==="Escape")window.close()})</script>
 </body></html>`
 
-  const w = window.open('', '_blank', 'width=960,height=800,scrollbars=yes')
+  const w = window.open('', '_blank', 'width=1000,height=900,scrollbars=yes')
   if (!w) return false
   w.document.write(html)
   w.document.close()
@@ -769,19 +739,28 @@ export default function SolicitacaoDetalhe() {
   const [printErro,       setPrintErro]       = useState(null)
   const menuRef = useRef(null)
 
+  const [versao, setVersao] = useState(0)
+
   function carregar() {
     setLoading(true)
+    setVersao(v => v + 1)
+  }
+
+  useEffect(() => {
+    let ignorar = false
     Promise.all([
       api.get(`/api/purchase-requests/${id}`),
       api.get(`/api/purchase-requests/${id}/auditoria`),
     ])
       .then(([sRes, auditRes]) => {
+        if (ignorar) return
         setS(sRes.data)
         setAuditLogs(auditRes.data)
       })
-      .catch(() => setErro('Solicitação não encontrada.'))
-      .finally(() => setLoading(false))
-  }
+      .catch(() => { if (!ignorar) setErro('Não encontramos esta solicitação. Ela pode ter sido excluída ou você não tem acesso a ela.') })
+      .finally(() => { if (!ignorar) setLoading(false) })
+    return () => { ignorar = true }
+  }, [id, versao])
 
   async function handleRecusarConfirm(justification) {
     await api.patch(`/api/purchase-requests/${id}/recusar`, { justification })
@@ -793,18 +772,18 @@ export default function SolicitacaoDetalhe() {
     setDeletando(true)
     try {
       await api.delete(`/api/purchase-requests/${id}`)
-      navigate('/', { state: { toast: `Pedido ${s.requestNumber} excluído.` } })
+      navigate('/', { state: { toast: `Solicitação ${s.requestNumber} excluída.` } })
     } catch {
-      setErro('Erro ao excluir a solicitação.')
+      setPrintErro('Não foi possível excluir a solicitação.')
       setDeletandoConf(false)
       setDeletando(false)
     }
   }
 
-  useEffect(() => { carregar() }, [id])
+  const numeroPedido = s?.requestNumber
   useEffect(() => {
-    document.title = s ? `${s.requestNumber} | Fluvimar` : 'Fluvimar — Solicitação de Compras'
-  }, [s?.requestNumber])
+    document.title = numeroPedido ? `${numeroPedido} | Fluvimar` : 'Solicitação | Fluvimar'
+  }, [numeroPedido])
 
   useEffect(() => {
     if (!menuOpen) return
@@ -820,8 +799,22 @@ export default function SolicitacaoDetalhe() {
     }
   }, [menuOpen])
 
-  if (loading) return <p className={styles.info}>Carregando...</p>
-  if (erro)    return <p className={styles.erroMsg}>{erro}</p>
+  if (loading && !s) {
+    return (
+      <div className={styles.estado} role="status" aria-busy="true">
+        <span className={styles.loadingBar} aria-hidden="true" />
+        Carregando solicitação…
+      </div>
+    )
+  }
+  if (erro) {
+    return (
+      <div className={styles.estado} role="alert">
+        <p>{erro}</p>
+        <Button variant="secondary" size="sm" to="/">Voltar para Solicitações</Button>
+      </div>
+    )
+  }
 
   const canCriarSolic        = hasPerm(user, PERMS.CRIAR_SOLIC)
   const canAlterarStatus     = hasPerm(user, PERMS.ALTERAR_STATUS)
@@ -833,79 +826,132 @@ export default function SolicitacaoDetalhe() {
   const canEdit     = canEditSol || canEditComp
   const canDelete   = hasPerm(user, PERMS.EXCLUIR_SOLIC) && s.status === 'Solicitado' && isDono
   const canRecusar  = canAlterarStatus && s.status !== 'Recusado' && s.status !== 'TotalmenteAtendido'
-  const hasCompra   = s.items?.some(i => i.supplier || i.orderNumber)
+  const canMudarFase = canAlterarStatus && s.nextAllowedStatuses?.length > 0
+
+  const qtdItens  = s.items?.length ?? 0
+  const recusadoEm = auditLogs
+    .flatMap(l => l.changes ?? [])
+    .find(c => c.field === 'Status' && c.newValue === 'Recusado')?.oldValue
+
+  function imprimir() {
+    if (!imprimirPedido(s)) setPrintErro('Permita pop-ups neste site para abrir a impressão.')
+  }
 
   return (
     <div className={styles.page}>
 
-      <div className={styles.pageHead}>
-        <Button variant="link" tone="neutral" onClick={() => navigate('/')}>← Voltar</Button>
-        <div className={styles.headMain}>
-          <div className={styles.titleRow}>
-            <div>
-              <p className={styles.titleNum}>{s.requestNumber}</p>
-              <h1 className={styles.titleProd}>{s.items?.[0]?.productName ?? s.requestNumber}</h1>
-            </div>
-            <Badge tone={STATUS_TONE[s.status] ?? 'neutral'}>{STATUS_LABEL[s.status] ?? s.status}</Badge>
-          </div>
-          <div className={styles.headMeta}>
-            <span>{s.almoxarifadoName} <span className={styles.mono}>({s.almoxarifadoCode})</span></span>
-            <span className={styles.sep}>·</span>
-            <span>Solicitante: {s.requesterName}</span>
-            {s.buyerName && <><span className={styles.sep}>·</span><span>Comprador: {s.buyerName}</span></>}
-          </div>
-        </div>
-        <div className={styles.headActions}>
-          <button
-            className={styles.btnPrint}
-            onClick={() => { if (!imprimirPedido(s)) setPrintErro('Permita pop-ups para visualizar a impressão.') }}
-            title="Imprimir pedido"
-          >
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
-              <rect x="6" y="14" width="12" height="8"/>
-            </svg>
-            Imprimir
-          </button>
+      <header className={styles.head}>
+        <Link to="/" className={styles.backLink}><IconBack /> Solicitações</Link>
 
-          {(canAlterarStatus && s.nextAllowedStatuses?.length > 0 || (canEdit && !editMode) || canDelete || canRecusar) && (
-            <div className={styles.menuWrap} ref={menuRef}>
-              <button className={styles.btnMenu} onClick={() => setMenuOpen(o => !o)} title="Mais ações" aria-haspopup="true" aria-expanded={menuOpen}>
-                <IconDots />
-              </button>
-              {menuOpen && (
-                <div className={styles.menuDropdown} role="menu">
-                  {canAlterarStatus && s.nextAllowedStatuses?.length > 0 && (
-                    <button type="button" className={styles.menuItem} role="menuitem" onClick={() => { setStatusModalOpen(true); setMenuOpen(false) }}>
-                      <IconArrowRight /> Mudar de fase
-                    </button>
-                  )}
-                  {canEdit && !editMode && (
-                    <button type="button" className={styles.menuItem} role="menuitem" onClick={() => { setEditMode(true); setMenuOpen(false) }}>
-                      <IconPencil /> Editar itens
-                    </button>
-                  )}
-                  {canRecusar && (
-                    <button type="button" className={`${styles.menuItem} ${styles.menuItemDanger}`} role="menuitem" onClick={() => { setRecusarModalOpen(true); setMenuOpen(false) }}>
-                      <IconX /> Recusar pedido
-                    </button>
-                  )}
-                  {canDelete && (
-                    <>
-                      {(canAlterarStatus && s.nextAllowedStatuses?.length > 0 || (canEdit && !editMode) || canRecusar) && <div className={styles.menuDivider} />}
-                      <button type="button" className={`${styles.menuItem} ${styles.menuItemDanger}`} role="menuitem" onClick={() => { setDeletandoConf(true); setMenuOpen(false) }}>
-                        <IconTrash /> Excluir
+        <div className={styles.headRow}>
+          <div className={styles.headText}>
+            <p className={styles.headNum}>
+              <span className={styles.num}>{s.requestNumber}</span>
+              <StatusTag status={s.status} size="lg" />
+            </p>
+            <h1 className={styles.title}>
+              {s.items?.[0]?.productName ?? `Solicitação ${s.requestNumber}`}
+              {qtdItens > 1 && <span className={styles.titleMais}> e mais {contarItens(qtdItens - 1)}</span>}
+            </h1>
+          </div>
+
+          <div className={styles.headActions}>
+            {canMudarFase && (
+              <Button onClick={() => setStatusModalOpen(true)}>Mudar de fase</Button>
+            )}
+            {canEdit && !editMode && (
+              <Button variant="secondary" onClick={() => setEditMode(true)}><IconPencil /> Editar</Button>
+            )}
+            <Button variant="secondary" onClick={imprimir} title="Imprimir pedido">
+              <IconPrint /><span className={styles.hideSm}>Imprimir</span>
+            </Button>
+
+            {(canRecusar || canDelete) && (
+              <div className={styles.menuWrap} ref={menuRef}>
+                <button
+                  type="button"
+                  className={styles.btnMenu}
+                  onClick={() => setMenuOpen(o => !o)}
+                  aria-haspopup="menu"
+                  aria-expanded={menuOpen}
+                  title="Mais ações"
+                >
+                  <IconDots /><span className="sr-only">Mais ações</span>
+                </button>
+                {menuOpen && (
+                  <div className={styles.menuDropdown} role="menu">
+                    {canRecusar && (
+                      <button type="button" className={`${styles.menuItem} ${styles.menuItemDanger}`} role="menuitem" onClick={() => { setRecusarModalOpen(true); setMenuOpen(false) }}>
+                        <IconX /> Recusar pedido
                       </button>
-                    </>
-                  )}
-                </div>
-              )}
-            </div>
-          )}
+                    )}
+                    {canDelete && (
+                      <button type="button" className={`${styles.menuItem} ${styles.menuItemDanger}`} role="menuitem" onClick={() => { setDeletandoConf(true); setMenuOpen(false) }}>
+                        <IconTrash /> Excluir solicitação
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
         </div>
-      </div>
 
-      <StatusBanner status={s.status} />
+        <TrilhaEtapas status={s.status} recusadoEm={recusadoEm} />
+      </header>
+
+      <div className={styles.layout}>
+        <div className={styles.main}>
+          <section className={styles.card} aria-labelledby="sec-itens">
+            <div className={styles.cardHead}>
+              <h2 id="sec-itens" className={styles.cardTitle}>{editMode ? 'Editando itens' : 'Itens'}</h2>
+              {!editMode && <span className={styles.cardCount}>{contarItens(qtdItens)}</span>}
+            </div>
+            {editMode
+              ? canEditComp
+                ? <EditComprador s={s} onSave={() => { setEditMode(false); carregar() }} onCancel={() => setEditMode(false)} />
+                : <EditSolicitante s={s} onSave={() => { setEditMode(false); carregar() }} onCancel={() => setEditMode(false)} />
+              : <ListaItens items={s.items} />}
+          </section>
+
+          <section className={styles.card} aria-labelledby="sec-historico">
+            <div className={styles.cardHead}>
+              <h2 id="sec-historico" className={styles.cardTitle}>Histórico</h2>
+              <span className={styles.cardCount}>mais recente primeiro</span>
+            </div>
+            <Historico logs={auditLogs} s={s} />
+          </section>
+        </div>
+
+        <aside className={styles.aside}>
+          <section className={styles.card} aria-labelledby="sec-dados">
+            <h2 id="sec-dados" className={`${styles.cardTitle} ${styles.cardTitlePad}`}>Dados do pedido</h2>
+            <dl className={styles.dados}>
+              <div><dt>Fornecedor</dt><dd>{s.supplier || 'Não informado'}</dd></div>
+              <div><dt>Almoxarifado</dt><dd>{s.almoxarifadoName} <span className={styles.code}>{s.almoxarifadoCode}</span></dd></div>
+              <div><dt>Solicitante</dt><dd>{s.requesterName}</dd></div>
+              <div><dt>Comprador</dt><dd>{s.buyerName || <span className={styles.vazioInline}>Ainda não definido</span>}</dd></div>
+              <div><dt>Criada em</dt><dd>{dataHora(s.createdAt)}</dd></div>
+              <div>
+                <dt>Aberta pela primeira vez</dt>
+                <dd>
+                  {s.firstOpenedAt
+                    ? <>{s.firstOpenedByName || 'Alguém'}, em {dataHora(s.firstOpenedAt)}</>
+                    : <span className={styles.vazioInline}>Ninguém abriu ainda</span>}
+                </dd>
+              </div>
+              <div><dt>Última atualização</dt><dd>{dataHora(s.updatedAt)}</dd></div>
+            </dl>
+          </section>
+
+          {s.description && (
+            <section className={styles.card} aria-labelledby="sec-obs">
+              <h2 id="sec-obs" className={`${styles.cardTitle} ${styles.cardTitlePad}`}>Observações do pedido</h2>
+              <p className={styles.descricao}>{s.description}</p>
+            </section>
+          )}
+        </aside>
+      </div>
 
       {statusModalOpen && (
         <StatusChangeModal s={s} onClose={() => setStatusModalOpen(false)} onSaved={() => { setStatusModalOpen(false); carregar() }} />
@@ -922,8 +968,8 @@ export default function SolicitacaoDetalhe() {
       <ConfirmModal
         open={deletandoConf}
         title="Excluir solicitação?"
-        message={`O pedido ${s.requestNumber} será excluído permanentemente.`}
-        confirmLabel="Excluir"
+        message={`A solicitação ${s.requestNumber} será excluída permanentemente. Isso não pode ser desfeito.`}
+        confirmLabel="Excluir solicitação"
         danger
         loading={deletando}
         onConfirm={handleDeletar}
@@ -931,83 +977,6 @@ export default function SolicitacaoDetalhe() {
       />
 
       <Toast message={printErro} tone="error" onClose={() => setPrintErro(null)} />
-
-      {editMode && (
-        <div className={styles.editPanel}>
-          <div className={styles.editPanelHead}>
-            <span className={styles.editPanelTitle}>
-              {canEditComp ? 'Edição de Itens — Compras' : 'Edição de Itens'}
-            </span>
-          </div>
-          {canEditComp
-            ? <EditComprador s={s} onSave={() => { setEditMode(false); carregar() }} onCancel={() => setEditMode(false)} />
-            : <EditSolicitante s={s} onSave={() => { setEditMode(false); carregar() }} onCancel={() => setEditMode(false)} />
-          }
-        </div>
-      )}
-
-      <div className={styles.metaGrid}>
-        <div className={styles.metaCard}>
-          <dl className={styles.dl}>
-            <InfoRow label="Nº Solicitação"  value={s.requestNumber} />
-            <InfoRow label="Fornecedor"      value={s.supplier} />
-            <InfoRow label="Status"          value={STATUS_LABEL[s.status] ?? s.status} />
-            <InfoRow label="Almoxarifado"    value={`${s.almoxarifadoName} (${s.almoxarifadoCode})`} />
-            <InfoRow label="Solicitante"     value={s.requesterName} />
-            <InfoRow label="Comprador"       value={s.buyerName} />
-          </dl>
-        </div>
-        <div className={styles.metaCard}>
-          <dl className={styles.dl}>
-            <InfoRow label="Criado em"  value={new Date(s.createdAt).toLocaleString('pt-BR')} />
-            <InfoRow label="Atualizado" value={new Date(s.updatedAt).toLocaleString('pt-BR')} />
-          </dl>
-        </div>
-      </div>
-
-      {s.description && (
-        <div className={styles.descricaoBox}>
-          <span className={styles.descricaoLabel}>Descrição do pedido</span>
-          <p className={styles.descricaoText}>{s.description}</p>
-        </div>
-      )}
-
-      <div className={styles.itensSection}>
-        <h2 className={styles.itensTitulo}>
-          Itens
-          <Badge tone="neutral">{s.items?.length ?? 0}</Badge>
-        </h2>
-        <ItensTable items={s.items} comCompra={hasCompra} />
-      </div>
-
-      {auditLogs.length > 0 && (
-        <div className={styles.itensSection}>
-          <h2 className={styles.itensTitulo}>
-            Histórico de Observações
-            <Badge tone="neutral">{auditLogs.length}</Badge>
-          </h2>
-          <div className={styles.timeline}>
-            {auditLogs.map(log => (
-              <div className={styles.timelineItem} key={log.id}>
-                <span className={styles.timelineDot} />
-                <div>
-                  <p className={styles.timelineText}><strong>{log.changedByName}</strong></p>
-                  <p className={styles.timelineMeta}>{new Date(log.changedAt).toLocaleString('pt-BR')}</p>
-                  {log.justification && <p className={styles.motivo}>Motivo: {log.justification}</p>}
-                  {log.changes?.length > 0 && (
-                    <ul className={styles.changesList}>
-                      {log.changes.map((c, i) => (
-                        <li key={i}>{c.field}: {c.oldValue ?? '—'} → {c.newValue ?? '—'}</li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
     </div>
   )
 }

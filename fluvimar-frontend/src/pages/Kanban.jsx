@@ -3,110 +3,96 @@ import { Link, Navigate } from 'react-router-dom'
 import fetchAll from '../api/fetchAll'
 import { useAuth } from '../context/AuthContext'
 import { hasPerm, PERMS } from '../utils/permissions'
-import Badge from '../components/Badge'
+import { STATUS_LABEL, statusTone } from '../utils/status'
+import Button from '../components/Button'
+import MarcadorVisto, { PontoLegenda } from '../components/MarcadorVisto'
 import styles from './Kanban.module.css'
 
-// ── Configuração de colunas ───────────────────────
 const COLUNAS_COMPRAS = [
-  { status: 'Solicitado',          label: 'Solicitado',       cor: '#3b82f6' },
-  { status: 'EmCotacao',           label: 'Em Cotação',       cor: '#f59e0b' },
-  { status: 'AguardandoEntrega',   label: 'Aguard. Entrega',  cor: '#8b5cf6' },
-  { status: 'EntregueParcia',      label: 'Entregue Parcial', cor: '#f97316' },
-  { status: 'EntregueNaoConforme', label: 'Não Conforme',     cor: '#ef4444' },
-  { status: 'EntregueOk',          label: 'Entregue OK',      cor: '#10b981' },
-  { status: 'TotalmenteAtendido',  label: 'Atendido',         cor: '#22c55e' },
-  { status: 'Recusado',            label: 'Recusado',         cor: '#ef4444' },
-]
+  'Solicitado', 'EmCotacao', 'AguardandoEntrega', 'EntregueParcia',
+  'EntregueNaoConforme', 'EntregueOk', 'TotalmenteAtendido', 'Recusado',
+].map(status => ({ status, label: STATUS_LABEL[status], tone: statusTone(status) }))
 
 const COLUNAS_NFE = [
-  { status: 'Pendente', label: 'Pendente', cor: '#f59e0b' },
-  { status: 'Lancado',  label: 'Lançado',  cor: '#10b981' },
-  { status: 'Recusado', label: 'Recusado', cor: '#ef4444' },
+  { status: 'Pendente', label: 'Pendente', tone: 'warning' },
+  { status: 'Lancado',  label: 'Lançado',  tone: 'success' },
+  { status: 'Recusado', label: 'Recusado', tone: 'danger' },
 ]
 
-// ── Card de solicitação ───────────────────────────
-function KanbanCard({ s }) {
-  const primeiroItem = s.items?.[0]
-  const extrasCount  = (s.items?.length ?? 0) - 1
+const dataCurta = iso => new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' }).replace('.', '')
+const contarItens = n => `${n} ${n === 1 ? 'item' : 'itens'}`
 
+function IconSearch() {
   return (
-    <Link to={`/solicitacao/${s.id}`} className={styles.card}>
-      <div className={styles.cardHead}>
-        <span className={styles.cardNum}>{s.requestNumber}</span>
-        <span className={styles.cardDate}>
-          {new Date(s.createdAt).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' })}
-        </span>
-      </div>
-
-      <p className={styles.cardProduct}>
-        {primeiroItem?.productName ?? '—'}
-      </p>
-      {extrasCount > 0 && (
-        <span className={styles.cardExtra}>+{extrasCount} {extrasCount === 1 ? 'item' : 'itens'}</span>
-      )}
-
-      <div className={styles.cardFooter}>
-        <div className={styles.cardMeta}>
-          <Badge tone="neutral">{s.almoxarifadoName}</Badge>
-        </div>
-        <div className={styles.cardRequester}>
-          <div className={styles.avatar}>{s.requesterName?.charAt(0).toUpperCase()}</div>
-          <span>{s.requesterName}</span>
-        </div>
-      </div>
-    </Link>
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+    </svg>
   )
 }
 
-function NfeKanbanCard({ n }) {
+function CardCompra({ s }) {
+  const extras = (s.items?.length ?? 0) - 1
   return (
-    <Link to={`/nfe/${n.id}`} className={styles.card}>
-      <div className={styles.cardHead}>
-        <span className={styles.cardNum}>{String(n.nfeRequestNumber).padStart(4, '0')}</span>
-        <span className={styles.cardDate}>
-          {new Date(n.createdAt).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' })}
+    <li>
+      <Link to={`/solicitacao/${s.id}`} className={styles.card}>
+        <MarcadorVisto naoAberta={!s.firstOpenedAt} />
+        <span className={styles.cardTop}>
+          <span className={styles.cardNum}>{s.requestNumber}</span>
+          <time className={styles.cardDate} dateTime={s.createdAt}>{dataCurta(s.createdAt)}</time>
         </span>
-      </div>
-
-      <p className={styles.cardProduct}>
-        {n.tipoLancamento === 'Nfe' ? `NFE ${n.nfeNumero ?? ''}` : 'Outro'} · {n.fornecedor}
-      </p>
-
-      <div className={styles.cardFooter}>
-        <div className={styles.cardMeta}>
-          <Badge tone="neutral">{n.purchaseRequestNumber ?? 'Sem vínculo'}</Badge>
-        </div>
-        <div className={styles.cardRequester}>
-          <div className={styles.avatar}>{n.requestedByName?.charAt(0).toUpperCase()}</div>
-          <span>{n.requestedByName}</span>
-        </div>
-      </div>
-    </Link>
+        <span className={styles.cardTitle}>{s.items?.[0]?.productName ?? 'Sem itens'}</span>
+        {extras > 0 && <span className={styles.cardSub}>e mais {contarItens(extras)}</span>}
+        <span className={styles.cardFacts}>
+          {s.supplier && <span className={styles.cardFact}>{s.supplier}</span>}
+          <span className={styles.cardFact}>{s.almoxarifadoName}</span>
+        </span>
+        <span className={styles.cardFoot}>
+          <span className={styles.avatar} aria-hidden="true">{s.requesterName?.charAt(0)}</span>
+          <span className={styles.cardPessoa}>{s.requesterName}</span>
+        </span>
+      </Link>
+    </li>
   )
 }
 
-function KanbanColuna({ coluna, cards, renderCard }) {
+function CardNfe({ n }) {
   return (
-    <div className={styles.coluna}>
-      <div className={styles.colunaHead} style={{ '--cor': coluna.cor }}>
-        <div className={styles.colunaIndicador} style={{ background: coluna.cor }} />
-        <span className={styles.colunaLabel}>{coluna.label}</span>
-        <Badge tone="neutral">{cards.length}</Badge>
-      </div>
+    <li>
+      <Link to={`/nfe/${n.id}`} className={styles.card}>
+        <span className={styles.cardTop}>
+          <span className={styles.cardNum}>Nº {String(n.nfeRequestNumber).padStart(4, '0')}</span>
+          <time className={styles.cardDate} dateTime={n.createdAt}>{dataCurta(n.createdAt)}</time>
+        </span>
+        <span className={styles.cardTitle}>{n.fornecedor}</span>
+        <span className={styles.cardSub}>
+          {n.tipoLancamento === 'Nfe' ? `NF-e ${n.nfeNumero ?? ''}` : 'Outro tipo de lançamento'}
+        </span>
+        <span className={styles.cardFacts}>
+          <span className={styles.cardFact}>
+            {n.purchaseRequestNumber ? `Solicitação ${n.purchaseRequestNumber}` : 'Sem solicitação vinculada'}
+          </span>
+        </span>
+        <span className={styles.cardFoot}>
+          <span className={styles.avatar} aria-hidden="true">{n.requestedByName?.charAt(0)}</span>
+          <span className={styles.cardPessoa}>{n.requestedByName}</span>
+        </span>
+      </Link>
+    </li>
+  )
+}
 
-      <div className={styles.colunaBody}>
-        {cards.length === 0 ? (
-          <div className={styles.vazio}>
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className={styles.vazioCon}>
-              <circle cx="12" cy="12" r="10" /><path d="M8 12l3 3 5-5" />
-            </svg>
-            <span>Sem pedidos aqui</span>
-          </div>
-        ) : (
-          cards.map(renderCard)
-        )}
-      </div>
-    </div>
+function Coluna({ coluna, cards, renderCard }) {
+  const tituloId = `col-${coluna.status}`
+  return (
+    <section className={styles.coluna} style={{ '--status-color': `var(--status-${coluna.tone})` }} aria-labelledby={tituloId}>
+      <header className={styles.colunaHead}>
+        <h2 id={tituloId} className={styles.colunaTitulo}>{coluna.label}</h2>
+        <span className={styles.colunaQtd}>{cards.length}</span>
+      </header>
+      {cards.length === 0
+        ? <p className={styles.vazio}>Nada nesta etapa</p>
+        : <ul className={styles.colunaBody}>{cards.map(renderCard)}</ul>}
+    </section>
   )
 }
 
@@ -115,7 +101,6 @@ export default function Kanban() {
 
   const podeVerCompras = hasPerm(user, PERMS.ALTERAR_STATUS) || hasPerm(user, PERMS.EDITAR_COMPRAS)
   const podeVerNfe = hasPerm(user, PERMS.CRIAR_NFE) || hasPerm(user, PERMS.LANCAR_NFE) || hasPerm(user, PERMS.VISUALIZAR_NFE_FINANCEIRO)
-  if (!podeVerCompras && !podeVerNfe) return <Navigate to="/" replace />
 
   const [board,        setBoard]        = useState(podeVerCompras ? 'compras' : 'nfe')
   const [solicitacoes, setSolicitacoes] = useState([])
@@ -123,115 +108,136 @@ export default function Kanban() {
   const [loading,      setLoading]      = useState(true)
   const [erro,         setErro]         = useState(null)
   const [busca,        setBusca]        = useState('')
+  const [tentativa,    setTentativa]    = useState(0)
 
   useEffect(() => { document.title = 'Kanban | Fluvimar' }, [])
 
   useEffect(() => {
+    if (!podeVerCompras && !podeVerNfe) return
+    let ignorar = false
+    const req = board === 'compras'
+      ? fetchAll('/api/purchase-requests').then(d => { if (!ignorar) setSolicitacoes(d) })
+      : fetchAll('/api/nfe-requests').then(d => { if (!ignorar) setNfeItens(d) })
+    req
+      .catch(() => { if (!ignorar) setErro('Não foi possível carregar o quadro. Verifique sua conexão e tente novamente.') })
+      .finally(() => { if (!ignorar) setLoading(false) })
+    return () => { ignorar = true }
+  }, [board, tentativa, podeVerCompras, podeVerNfe])
+
+  if (!podeVerCompras && !podeVerNfe) return <Navigate to="/" replace />
+
+  function trocarQuadro(b) {
+    if (b === board) return
     setLoading(true)
     setErro(null)
-    const req = board === 'compras'
-      ? fetchAll('/api/purchase-requests').then(setSolicitacoes)
-      : fetchAll('/api/nfe-requests').then(setNfeItens)
-    req
-      .catch(() => setErro('Erro ao carregar dados.'))
-      .finally(() => setLoading(false))
-  }, [board])
+    setBoard(b)
+  }
 
-  const filtradas = solicitacoes.filter(s => {
-    if (!busca) return true
-    const q = busca.toLowerCase()
-    return (
-      s.requestNumber?.toLowerCase().includes(q) ||
-      s.requesterName?.toLowerCase().includes(q) ||
-      s.almoxarifadoName?.toLowerCase().includes(q) ||
-      s.items?.some(i => i.productName?.toLowerCase().includes(q))
-    )
-  })
+  function tentarNovamente() {
+    setLoading(true)
+    setErro(null)
+    setTentativa(t => t + 1)
+  }
 
-  const nfeFiltrados = nfeItens.filter(n => {
-    if (!busca) return true
-    const q = busca.toLowerCase()
-    return (
-      String(n.nfeRequestNumber).includes(q) ||
-      n.fornecedor?.toLowerCase().includes(q) ||
-      n.nfeNumero?.toLowerCase().includes(q) ||
-      n.requestedByName?.toLowerCase().includes(q) ||
-      n.purchaseRequestNumber?.toLowerCase().includes(q)
-    )
-  })
+  const q = busca.toLowerCase()
+  const filtradas = solicitacoes.filter(s => !q || (
+    s.requestNumber?.toLowerCase().includes(q) ||
+    s.requesterName?.toLowerCase().includes(q) ||
+    s.supplier?.toLowerCase().includes(q) ||
+    s.almoxarifadoName?.toLowerCase().includes(q) ||
+    s.items?.some(i => i.productName?.toLowerCase().includes(q))
+  ))
+  const nfeFiltrados = nfeItens.filter(n => !q || (
+    String(n.nfeRequestNumber).includes(q) ||
+    n.fornecedor?.toLowerCase().includes(q) ||
+    n.nfeNumero?.toLowerCase().includes(q) ||
+    n.requestedByName?.toLowerCase().includes(q) ||
+    n.purchaseRequestNumber?.toLowerCase().includes(q)
+  ))
 
-  const total = board === 'compras' ? solicitacoes.length : nfeItens.length
+  const ehCompras = board === 'compras'
+  const total     = ehCompras ? solicitacoes.length : nfeItens.length
+  const achados   = ehCompras ? filtradas.length : nfeFiltrados.length
+  const colunas   = ehCompras ? COLUNAS_COMPRAS : COLUNAS_NFE
+  const qtdNaoAbertas = ehCompras ? solicitacoes.filter(x => !x.firstOpenedAt).length : 0
 
   return (
     <div className={styles.page}>
-      <div className={styles.header}>
-        <div>
-          <h1>Kanban</h1>
-          {!loading && (
-            <p className={styles.subtitle}>
-              {board === 'compras' ? `${total} solicitações` : `${total} lançamentos de NFE`}
+      <header className={styles.header}>
+        <div className={styles.headerText}>
+          <h1 className={styles.title}>Kanban</h1>
+          <p className={styles.subtitle} aria-live="polite">
+            {loading || erro
+              ? ' '
+              : busca
+                ? `${achados} de ${total} ${ehCompras ? 'solicitações' : 'lançamentos'}`
+                : `${total} ${ehCompras ? (total === 1 ? 'solicitação' : 'solicitações') : (total === 1 ? 'lançamento de NF-e' : 'lançamentos de NF-e')}`}
+          </p>
+          {!loading && !erro && qtdNaoAbertas > 0 && (
+            <p className={styles.legenda}>
+              <span><PontoLegenda />{qtdNaoAbertas} {qtdNaoAbertas === 1 ? 'ainda não aberta' : 'ainda não abertas'}</span>
             </p>
           )}
         </div>
+
         <div className={styles.headerRight}>
           {podeVerCompras && podeVerNfe && (
-            <select
-              className={styles.boardSelect}
-              value={board}
-              onChange={e => setBoard(e.target.value)}
-            >
-              <option value="compras">Compras</option>
-              <option value="nfe">Lançamento de NFE</option>
-            </select>
+            <div className={styles.switch} role="group" aria-label="Quadro">
+              <button type="button" aria-pressed={ehCompras} className={`${styles.switchBtn} ${ehCompras ? styles.switchOn : ''}`} onClick={() => trocarQuadro('compras')}>
+                Compras
+              </button>
+              <button type="button" aria-pressed={!ehCompras} className={`${styles.switchBtn} ${!ehCompras ? styles.switchOn : ''}`} onClick={() => trocarQuadro('nfe')}>
+                Lançamento de NF-e
+              </button>
+            </div>
           )}
           <div className={styles.searchWrap}>
-            <svg className={styles.searchIcon} width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
-            </svg>
+            <label htmlFor="busca-kanban" className="sr-only">Buscar no quadro</label>
+            <span className={styles.searchIcon}><IconSearch /></span>
             <input
+              id="busca-kanban"
+              type="search"
               className={styles.searchInput}
-              placeholder="Filtrar..."
+              placeholder={ehCompras ? 'Buscar produto, número, pessoa…' : 'Buscar fornecedor, NF-e, pessoa…'}
               value={busca}
-              onChange={e => setBusca(e.target.value)}/>
-            {busca && <button className={styles.clearBtn} onClick={() => setBusca('')}>×</button>}
+              autoComplete="off"
+              onChange={e => setBusca(e.target.value)}
+            />
+            {busca && <button type="button" className={styles.clearBtn} onClick={() => setBusca('')} aria-label="Limpar busca">×</button>}
           </div>
         </div>
-      </div>
+      </header>
 
-      {/* Estados */}
-      {loading && <p className={styles.info}>Carregando...</p>}
-      {erro    && <p className={styles.erroMsg}>{erro}</p>}
+      {loading && (
+        <div className={styles.estado} role="status" aria-busy="true">
+          <span className={styles.loadingBar} aria-hidden="true" />
+          Carregando quadro…
+        </div>
+      )}
 
-      {!loading && !erro && board === 'compras' && (
+      {erro && (
+        <div className={`${styles.estado} ${styles.estadoErro}`} role="alert">
+          <p>{erro}</p>
+          <Button variant="secondary" size="sm" onClick={tentarNovamente}>Tentar novamente</Button>
+        </div>
+      )}
+
+      {!loading && !erro && (
         <div className={styles.boardWrap}>
           <div className={styles.board}>
-            {COLUNAS_COMPRAS.map(col => (
-              <KanbanColuna
+            {colunas.map(col => (
+              <Coluna
                 key={col.status}
                 coluna={col}
-                cards={filtradas.filter(s => s.status === col.status)}
-                renderCard={s => <KanbanCard key={s.id} s={s} />}
+                cards={(ehCompras ? filtradas : nfeFiltrados).filter(x => x.status === col.status)}
+                renderCard={x => ehCompras
+                  ? <CardCompra key={x.id} s={x} />
+                  : <CardNfe key={x.id} n={x} />}
               />
             ))}
           </div>
         </div>
       )}
-
-      {!loading && !erro && board === 'nfe' && (
-        <div className={styles.boardWrap}>
-          <div className={styles.board}>
-            {COLUNAS_NFE.map(col => (
-              <KanbanColuna
-                key={col.status}
-                coluna={col}
-                cards={nfeFiltrados.filter(n => n.status === col.status)}
-                renderCard={n => <NfeKanbanCard key={n.id} n={n} />}
-              />
-            ))}
-          </div>
-        </div>
-      )}
-
     </div>
   )
 }

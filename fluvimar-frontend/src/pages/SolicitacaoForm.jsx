@@ -1,27 +1,33 @@
 import { useState, useEffect, useRef } from 'react'
-import { useNavigate, useLocation, Navigate } from 'react-router-dom'
+import { Link, useNavigate, useLocation, Navigate } from 'react-router-dom'
 import api from '../api/api'
 import { useAuth } from '../context/AuthContext'
 import { hasPerm, PERMS } from '../utils/permissions'
 import ConfirmModal from '../components/ConfirmModal'
 import Button from '../components/Button'
-import Badge from '../components/Badge'
+import Select from '../components/Select'
+import { UNIDADES, formatarQtd } from '../utils/unidades'
 import { lerRascunho, salvarRascunho, descartarRascunho } from '../utils/rascunhoSolicitacao'
 import styles from './SolicitacaoForm.module.css'
 
-const UNIDADES = ['UN','CX','KG','G','L','ML','M','CM','M2','M3','PC','PR','DZ','PCT','RL','GL','SC','TN']
 const ITEM_VAZIO = { productName: '', description: '', oldSystemCode: '', newSystemCode: '', quantity: '', unitOfMeasure: 'UN' }
+
+let seq = 0
+const novoUid = () => `${Date.now().toString(36)}-${(seq++).toString(36)}`
+const comUid = lista => (lista ?? []).map(it => (it.uid ? it : { ...it, uid: novoUid() }))
+
+const contarItens = n => `${n} ${n === 1 ? 'item' : 'itens'}`
 
 function IconPlus() {
   return (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
     </svg>
   )
 }
 function IconTrash() {
   return (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <polyline points="3 6 5 6 21 6"/>
       <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
       <path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/>
@@ -30,188 +36,231 @@ function IconTrash() {
 }
 function IconEdit() {
   return (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
       <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
     </svg>
   )
 }
-
-// ── Linha inline de edição na tabela ────────────────
-function ItemFormRow({ value, onChange, onConfirm, onCancel, isEditing }) {
-  const prodRef = useRef(null)
-  const [rowErrors, setRowErrors] = useState({ productName: null, quantity: null })
-
-  useEffect(() => { prodRef.current?.focus() }, [])
-
-  function handleConfirm() {
-    const errs = {}
-    if (!value.productName.trim()) errs.productName = 'Nome do produto é obrigatório.'
-    if (!(parseFloat(value.quantity) > 0)) errs.quantity = 'Quantidade deve ser maior que zero.'
-    if (Object.keys(errs).length > 0) { setRowErrors(errs); return }
-    onConfirm()
-  }
-
-  function handleKey(e) {
-    if (e.key === 'Escape') onCancel()
-    if (e.key === 'Enter') { e.preventDefault(); handleConfirm() }
-  }
-
-  function changeField(field, val) {
-    onChange(field, val)
-    if (rowErrors[field]) setRowErrors(p => ({ ...p, [field]: null }))
-  }
-
-  function blurProductName() {
-    if (!value.productName.trim()) setRowErrors(p => ({ ...p, productName: 'Nome do produto é obrigatório.' }))
-  }
-
-  function blurQuantity() {
-    if (!(parseFloat(value.quantity) > 0)) setRowErrors(p => ({ ...p, quantity: 'Quantidade deve ser maior que zero.' }))
-  }
-
+function IconBack() {
   return (
-    <tr className={styles.formRow} onKeyDown={handleKey}>
-      <td className={styles.tdNum} />
-      <td className={styles.tdProd}>
-        <input
-          ref={prodRef}
-          className={`${styles.inlineInput} ${rowErrors.productName ? styles.inlineInputError : ''}`}
-          placeholder="Nome do produto *"
-          value={value.productName}
-          maxLength={255}
-          onChange={e => changeField('productName', e.target.value)}
-          onBlur={blurProductName}
-        />
-        {rowErrors.productName && <span className={styles.rowFieldErr}>{rowErrors.productName}</span>}
-        <input
-          className={`${styles.inlineInput} ${styles.inlineInputSub}`}
-          placeholder="Descrição / especificação (opcional)"
-          value={value.description}
-          onChange={e => onChange('description', e.target.value)}
-        />
-      </td>
-      <td className={styles.tdCode}>
-        <input
-          className={styles.inlineInput}
-          placeholder="—"
-          value={value.oldSystemCode}
-          onChange={e => onChange('oldSystemCode', e.target.value)}
-        />
-      </td>
-      <td className={styles.tdCode}>
-        <input
-          className={styles.inlineInput}
-          placeholder="—"
-          value={value.newSystemCode}
-          onChange={e => onChange('newSystemCode', e.target.value)}
-        />
-      </td>
-      <td className={styles.tdQty}>
-        <input
-          className={`${styles.inlineInput} ${styles.inlineInputQty} ${rowErrors.quantity ? styles.inlineInputError : ''}`}
-          type="number"
-          step="0.001"
-          min="0.001"
-          placeholder="0"
-          value={value.quantity}
-          onChange={e => changeField('quantity', e.target.value)}
-          onBlur={blurQuantity}
-        />
-        {rowErrors.quantity && <span className={styles.rowFieldErr}>{rowErrors.quantity}</span>}
-      </td>
-      <td className={styles.tdUnit}>
-        <select
-          className={styles.inlineSelect}
-          value={value.unitOfMeasure}
-          onChange={e => onChange('unitOfMeasure', e.target.value)}
-        >
-          {UNIDADES.map(u => <option key={u} value={u}>{u}</option>)}
-        </select>
-      </td>
-      <td className={styles.tdAct}>
-        <button type="button" className={styles.btnConfirmRow} onClick={handleConfirm}>
-          {isEditing ? 'Salvar' : 'Adicionar'}
-        </button>
-        <button type="button" className={styles.btnCancelRow} onClick={onCancel}>
-          Cancelar
-        </button>
-      </td>
-    </tr>
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <polyline points="15 18 9 12 15 6"/>
+    </svg>
+  )
+}
+function IconCheck() {
+  return (
+    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <polyline points="20 6 9 17 4 12"/>
+    </svg>
   )
 }
 
-// ── Linha de item adicionado ────────────────────────
-function ItemRow({ item, index, onEdit, onRemove }) {
-  const [confirming, setConfirming] = useState(false)
+function IconPin() {
   return (
-    <tr className={styles.itemRow}>
-      <td className={styles.tdNum}>{index + 1}</td>
-      <td className={styles.tdProd}>
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>
+    </svg>
+  )
+}
+
+function ItemComposer({ value, onChange, onConfirm, onCancelEdit, editing }) {
+  const prodRef = useRef(null)
+  const [errors, setErrors] = useState({ productName: null, quantity: null })
+
+  useEffect(() => { if (editing) prodRef.current?.focus() }, [editing])
+
+  function validar() {
+    const errs = {}
+    if (!value.productName.trim()) errs.productName = 'Informe o nome do produto.'
+    if (!(parseFloat(value.quantity) > 0)) errs.quantity = 'Use uma quantidade maior que zero.'
+    return errs
+  }
+
+  function confirmar() {
+    const errs = validar()
+    if (Object.keys(errs).length > 0) {
+      setErrors(errs)
+      if (errs.productName) prodRef.current?.focus()
+      return
+    }
+    setErrors({ productName: null, quantity: null })
+    onConfirm()
+    prodRef.current?.focus()
+  }
+
+  function change(field, val) {
+    onChange(field, val)
+    if (errors[field]) setErrors(p => ({ ...p, [field]: null }))
+  }
+
+  function onKeyDown(e) {
+    if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); confirmar() }
+    if (e.key === 'Escape' && editing) onCancelEdit()
+  }
+
+  return (
+    <div className={`${styles.composer} ${editing ? styles.composerEditing : ''}`} onKeyDown={onKeyDown}>
+      {editing && <p className={styles.composerNote}>Editando o item {editing}</p>}
+
+      <div className={styles.composerGrid}>
+        <div className={`${styles.field} ${styles.cProduto}`}>
+          <label htmlFor="item-produto" className={styles.label}>Produto <span className={styles.req} aria-hidden="true">*</span></label>
+          <input
+            ref={prodRef}
+            id="item-produto"
+            className={`${styles.input} ${errors.productName ? styles.inputError : ''}`}
+            placeholder="Ex.: Óleo lubrificante 15W40"
+            value={value.productName}
+            maxLength={255}
+            autoComplete="off"
+            aria-invalid={!!errors.productName}
+            aria-describedby={errors.productName ? 'err-produto' : undefined}
+            onChange={e => change('productName', e.target.value)}
+          />
+          {errors.productName && <span id="err-produto" className={styles.fieldErr}>{errors.productName}</span>}
+        </div>
+
+        <div className={`${styles.field} ${styles.cQtd}`}>
+          <span id="lbl-qtd" className={styles.label}>Quantidade <span className={styles.req} aria-hidden="true">*</span></span>
+          <div className={`${styles.qtyGroup} ${errors.quantity ? styles.qtyGroupError : ''}`}>
+            <input
+              id="item-qtd"
+              className={styles.qtyInput}
+              type="number"
+              inputMode="decimal"
+              step="0.001"
+              min="0.001"
+              placeholder="0"
+              aria-labelledby="lbl-qtd"
+              aria-invalid={!!errors.quantity}
+              aria-describedby={errors.quantity ? 'err-qtd' : undefined}
+              value={value.quantity}
+              onChange={e => change('quantity', e.target.value)}
+            />
+            <Select
+              value={value.unitOfMeasure}
+              onChange={v => onChange('unitOfMeasure', v)}
+              options={UNIDADES}
+              ariaLabel="Unidade de medida"
+              align="end"
+              className={styles.unitSelect}
+              triggerClassName={styles.unitTrigger}
+            />
+          </div>
+          {errors.quantity && <span id="err-qtd" className={styles.fieldErr}>{errors.quantity}</span>}
+        </div>
+
+        <div className={`${styles.field} ${styles.cEspec}`}>
+          <label htmlFor="item-espec" className={styles.label}>Especificação <span className={styles.optional}>opcional</span></label>
+          <input
+            id="item-espec"
+            className={styles.input}
+            placeholder="Marca, medida, modelo ou aplicação"
+            value={value.description}
+            autoComplete="off"
+            onChange={e => onChange('description', e.target.value)}
+          />
+        </div>
+
+        <div className={`${styles.field} ${styles.cSeven}`}>
+          <label htmlFor="item-seven" className={styles.label}>Código Seven <span className={styles.optional}>opcional</span></label>
+          <input
+            id="item-seven"
+            className={styles.input}
+            value={value.oldSystemCode}
+            autoComplete="off"
+            onChange={e => onChange('oldSystemCode', e.target.value)}
+          />
+        </div>
+
+        <div className={`${styles.field} ${styles.cPeon}`}>
+          <label htmlFor="item-peon" className={styles.label}>Código Peon <span className={styles.optional}>opcional</span></label>
+          <input
+            id="item-peon"
+            className={styles.input}
+            value={value.newSystemCode}
+            autoComplete="off"
+            onChange={e => onChange('newSystemCode', e.target.value)}
+          />
+        </div>
+
+        <div className={styles.cAcoes}>
+          {editing && (
+            <Button variant="link" tone="neutral" onClick={onCancelEdit}>Cancelar edição</Button>
+          )}
+          <Button variant={editing ? 'primary' : 'secondary'} onClick={confirmar} className={styles.addBtn}>
+            {editing ? 'Salvar item' : <><IconPlus /> Adicionar à lista</>}
+          </Button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function ItemLinha({ item, index, editando, onEdit, onRemove }) {
+  const [confirmando, setConfirmando] = useState(false)
+  return (
+    <li className={`${styles.item} ${editando ? styles.itemEditing : ''}`}>
+      <span className={styles.itemNum} aria-hidden="true">{index + 1}</span>
+      <div className={styles.itemInfo}>
         <span className={styles.itemName}>{item.productName}</span>
         {item.description && <span className={styles.itemDesc}>{item.description}</span>}
-      </td>
-      <td className={styles.tdCode}>
-        <span className={styles.codeVal}>{item.oldSystemCode || <span className={styles.dash}>—</span>}</span>
-      </td>
-      <td className={styles.tdCode}>
-        <span className={styles.codeVal}>{item.newSystemCode || <span className={styles.dash}>—</span>}</span>
-      </td>
-      <td className={styles.tdQty}>
-        <span className={styles.qtyVal}>{item.quantity}</span>
-      </td>
-      <td className={styles.tdUnit}>
-        <span className={styles.unitVal}>{item.unitOfMeasure}</span>
-      </td>
-      <td className={styles.tdAct}>
-        {confirming ? (
-          <span className={styles.delConfirm}>
-            Remover?{' '}
-            <button type="button" className={styles.delYes} onClick={() => onRemove(index)}>Sim</button>
-            {' '}
-            <button type="button" className={styles.delNo} onClick={() => setConfirming(false)}>Não</button>
+        {(item.oldSystemCode || item.newSystemCode) && (
+          <span className={styles.itemCodes}>
+            {item.oldSystemCode && <span>Seven {item.oldSystemCode}</span>}
+            {item.newSystemCode && <span>Peon {item.newSystemCode}</span>}
+          </span>
+        )}
+      </div>
+      <span className={styles.itemQty}>
+        {formatarQtd(item.quantity)} <span className={styles.itemUnit}>{item.unitOfMeasure}</span>
+      </span>
+      <div className={styles.itemActions}>
+        {confirmando ? (
+          <span className={styles.delConfirm} role="group" aria-label={`Remover ${item.productName}?`}>
+            <button type="button" className={styles.delYes} onClick={() => onRemove(index)}>Remover</button>
+            <button type="button" className={styles.delNo} onClick={() => setConfirmando(false)}>Manter</button>
           </span>
         ) : (
           <>
-            <button type="button" className={styles.rowBtn} onClick={() => onEdit(index)} title="Editar item" aria-label="Editar item">
-              <IconEdit />
+            <button type="button" className={styles.rowBtn} onClick={() => onEdit(index)} title="Editar item">
+              <IconEdit /><span className="sr-only">Editar {item.productName}</span>
             </button>
-            <button type="button" className={`${styles.rowBtn} ${styles.rowBtnDel}`} onClick={() => setConfirming(true)} title="Remover item" aria-label="Remover item">
-              <IconTrash />
+            <button type="button" className={`${styles.rowBtn} ${styles.rowBtnDel}`} onClick={() => setConfirmando(true)} title="Remover item">
+              <IconTrash /><span className="sr-only">Remover {item.productName}</span>
             </button>
           </>
         )}
-      </td>
-    </tr>
+      </div>
+    </li>
   )
 }
 
-// ── Página principal ────────────────────────────────
 export default function SolicitacaoForm() {
   const navigate  = useNavigate()
   const location  = useLocation()
   const { user }  = useAuth()
-  // Quando o usuário chega pelo aviso de rascunho pendente na lista (location.state.restoreDraft),
-  // os campos já nascem preenchidos com o rascunho — sem precisar confirmar de novo.
   const autoRestaurar = Boolean(location.state?.restoreDraft)
   const [almoxarifadoId, setAlmoxarifadoId] = useState(() => autoRestaurar ? (lerRascunho()?.almoxarifadoId || '') : '')
   const [almoxarifados, setAlmoxarifados]   = useState([])
+  const [almoxCarregado, setAlmoxCarregado] = useState(false)
   const [fornecedor, setFornecedor]         = useState(() => autoRestaurar ? (lerRascunho()?.fornecedor || '') : '')
   const [descricao, setDescricao]           = useState(() => autoRestaurar ? (lerRascunho()?.descricao || '') : '')
-  const [items, setItems]                   = useState(() => autoRestaurar ? (lerRascunho()?.items || []) : [])
-  const [formItem, setFormItem]             = useState(null)
+  const [items, setItems]                   = useState(() => autoRestaurar ? comUid(lerRascunho()?.items) : [])
+  const [formItem, setFormItem]             = useState(ITEM_VAZIO)
+  const [editIndex, setEditIndex]           = useState(null)
   const [enviando, setEnviando]             = useState(false)
   const [erro, setErro]                     = useState(null)
   const [rascunho, setRascunho]             = useState(() => autoRestaurar ? null : lerRascunho())
   const [showCancelConfirm, setShowCancelConfirm] = useState(false)
   const [showSubmitConfirm, setShowSubmitConfirm] = useState(false)
 
-  useEffect(() => { document.title = 'Nova Solicitação | Fluvimar' }, [])
+  useEffect(() => { document.title = 'Nova solicitação | Fluvimar' }, [])
 
   const canCreate = hasPerm(user, PERMS.CRIAR_SOLIC)
 
-  // Salva automaticamente um rascunho da solicitação em andamento (localStorage),
-  // enquanto o usuário decide o que fazer com um rascunho anterior pendente ele não é sobrescrito.
   useEffect(() => {
     if (rascunho) return
     const temConteudo = almoxarifadoId || fornecedor.trim() || items.length > 0
@@ -219,14 +268,15 @@ export default function SolicitacaoForm() {
       descartarRascunho()
       return
     }
-    salvarRascunho({ almoxarifadoId, fornecedor, descricao, items })
+    const t = setTimeout(() => salvarRascunho({ almoxarifadoId, fornecedor, descricao, items }), 400)
+    return () => clearTimeout(t)
   }, [almoxarifadoId, fornecedor, descricao, items, rascunho])
 
   function restaurarRascunhoPendente() {
     setAlmoxarifadoId(rascunho.almoxarifadoId || '')
     setFornecedor(rascunho.fornecedor || '')
     setDescricao(rascunho.descricao || '')
-    setItems(rascunho.items || [])
+    setItems(comUid(rascunho.items))
     setRascunho(null)
   }
 
@@ -243,27 +293,38 @@ export default function SolicitacaoForm() {
         setAlmoxarifados(ativos)
         if (ativos.length === 1) setAlmoxarifadoId(ativos[0].id)
       })
-      .catch(() => setErro('Erro ao carregar almoxarifados.'))
-  }, [])
+      .catch(() => setErro('Não foi possível carregar seus almoxarifados. Recarregue a página para tentar de novo.'))
+      .finally(() => setAlmoxCarregado(true))
+  }, [canCreate])
 
   if (!canCreate) return <Navigate to="/" replace />
 
-  function handleAlmoxChange(id) { setAlmoxarifadoId(id) }
-
-  function abrirNovoItem()    { if (!formItem) setFormItem({ ...ITEM_VAZIO }) }
-  function abrirEdicao(index) { setFormItem({ ...items[index], _editIndex: index }) }
-  function removerItem(index) { setItems(prev => prev.filter((_, i) => i !== index)) }
   function changeFormItem(field, value) { setFormItem(prev => ({ ...prev, [field]: value })) }
 
   function confirmarItem() {
-    if (!formItem) return
-    const { _editIndex, ...item } = formItem
-    if (_editIndex !== undefined) {
-      setItems(prev => prev.map((it, i) => i === _editIndex ? item : it))
+    if (editIndex !== null) {
+      setItems(prev => prev.map((it, i) => i === editIndex ? formItem : it))
     } else {
-      setItems(prev => [...prev, item])
+      setItems(prev => [...prev, { ...formItem, uid: novoUid() }])
     }
-    setFormItem(null)
+    setFormItem(ITEM_VAZIO)
+    setEditIndex(null)
+  }
+
+  function editarItem(index) {
+    setFormItem({ ...ITEM_VAZIO, ...items[index] })
+    setEditIndex(index)
+  }
+
+  function cancelarEdicao() {
+    setFormItem(ITEM_VAZIO)
+    setEditIndex(null)
+  }
+
+  function removerItem(index) {
+    setItems(prev => prev.filter((_, i) => i !== index))
+    if (editIndex === index) cancelarEdicao()
+    else if (editIndex !== null && index < editIndex) setEditIndex(editIndex - 1)
   }
 
   function handleSubmit(e) {
@@ -290,10 +351,10 @@ export default function SolicitacaoForm() {
       })
       descartarRascunho()
       const num = res.data?.requestNumber
-      navigate('/', { state: { toast: `Solicitação${num ? ` ${num}` : ''} criada com sucesso!` } })
+      navigate('/', { state: { toast: `Solicitação${num ? ` ${num}` : ''} enviada.` } })
     } catch (err) {
       setShowSubmitConfirm(false)
-      setErro(err.response?.data?.message || err.response?.data?.title || 'Erro ao enviar solicitação.')
+      setErro(err.response?.data?.message || err.response?.data?.title || 'Não foi possível enviar a solicitação. Seus dados continuam aqui; tente enviar de novo.')
     } finally { setEnviando(false) }
   }
 
@@ -308,225 +369,191 @@ export default function SolicitacaoForm() {
     navigate('/', { state: { toast: 'Rascunho salvo. Você pode continuar de onde parou em até 24 horas.' } })
   }
 
+  const almoxEscolhido = almoxarifados.find(a => a.id === almoxarifadoId)
+  const pendencias = [
+    { id: 'almox', ok: !!almoxarifadoId,    label: 'Almoxarifado de destino' },
+    { id: 'forn',  ok: !!fornecedor.trim(), label: 'Fornecedor' },
+    { id: 'itens', ok: items.length > 0,    label: items.length > 0 ? contarItens(items.length) : 'Pelo menos 1 item' },
+  ]
+  const podeEnviar = pendencias.every(p => p.ok)
+
   return (
     <div className={styles.page}>
-      <form onSubmit={handleSubmit} noValidate>
+      <header className={styles.pageHead}>
+        <Link to="/" className={styles.backLink}><IconBack /> Solicitações</Link>
+        <h1 className={styles.pageTitle}>Nova solicitação de compra</h1>
+      </header>
 
-        {/* ── Cabeçalho ── */}
-        <div className={styles.pageHead}>
-          <Button variant="link" tone="neutral" onClick={() => navigate('/')}>← Voltar</Button>
-          <div className={styles.pageTitleWrap}>
-            <Badge tone="info">Etapa 1</Badge>
-            <h1 className={styles.pageTitle}>Nova Solicitação de Compra</h1>
+      {rascunho && (
+        <div className={styles.draftBanner}>
+          <p className={styles.draftBannerText}>
+            <strong>Há um rascunho salvo às {new Date(rascunho.savedAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}.</strong>{' '}
+            Quer continuar de onde parou?
+          </p>
+          <span className={styles.draftBannerActions}>
+            <Button size="sm" onClick={restaurarRascunhoPendente}>Restaurar rascunho</Button>
+            <button type="button" className={styles.draftBtnDiscard} onClick={descartarRascunhoPendente}>Descartar</button>
+          </span>
+        </div>
+      )}
+
+      <form onSubmit={handleSubmit} noValidate className={styles.layout}>
+
+        <section className={styles.itemsPanel} aria-labelledby="sec-itens">
+          <div className={styles.panelHead}>
+            <h2 id="sec-itens" className={styles.panelTitle}>Itens</h2>
+            <span className={styles.panelCount} aria-live="polite">{contarItens(items.length)}</span>
           </div>
-        </div>
 
-        {/* ── Rascunho salvo ── */}
-        {rascunho && (
-          <div className={styles.draftBanner}>
-            <Badge tone="warning">Rascunho</Badge>
-            <span className={styles.draftBannerText}>
-              Salvo às {new Date(rascunho.savedAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}. Deseja continuar de onde parou?
-            </span>
-            <span className={styles.draftBannerActions}>
-              <Button variant="link" onClick={restaurarRascunhoPendente}>Restaurar</Button>
-              <button type="button" className={styles.draftBtnDiscard} onClick={descartarRascunhoPendente}>Descartar</button>
-            </span>
-          </div>
-        )}
-
-        {/* ── Almoxarifado ── */}
-        <div className={styles.fieldSection}>
-          <span className={styles.fieldSectionLabel}>Almoxarifado <span className={styles.req}>*</span></span>
-
-          {almoxarifados.length === 0 && (
-            <span className={styles.loading}>Carregando...</span>
-          )}
-
-          {almoxarifados.length > 0 && almoxarifados.length <= 8 && (
-            <div className={styles.almoxRow}>
-              {almoxarifados.map(a => (
-                <label
-                  key={a.id}
-                  className={`${styles.almoxOption} ${almoxarifadoId === a.id ? styles.almoxOptionActive : ''}`}
-                >
-                  <input
-                    type="radio" name="almox" value={a.id}
-                    checked={almoxarifadoId === a.id}
-                    onChange={() => handleAlmoxChange(a.id)}
-                    className={styles.srOnly}
-                  />
-                  <span className={`${styles.almoxRadio} ${almoxarifadoId === a.id ? styles.almoxRadioChecked : ''}`}>
-                    {almoxarifadoId === a.id && <span className={styles.almoxDot} />}
-                  </span>
-                  <span className={styles.almoxLabel}>
-                    {a.name} <span className={styles.almoxCode}>{a.code}</span>
-                  </span>
-                </label>
-              ))}
-            </div>
-          )}
-
-          {almoxarifados.length > 8 && (
-            <select
-              className={styles.topSelect}
-              value={almoxarifadoId}
-              onChange={e => handleAlmoxChange(e.target.value)}
-            >
-              <option value="">Selecione o almoxarifado</option>
-              {almoxarifados.map(a => (
-                <option key={a.id} value={a.id}>{a.name} ({a.code})</option>
-              ))}
-            </select>
-          )}
-        </div>
-
-        {/* ── Fornecedor ── */}
-        <div className={styles.fieldSection}>
-          <span className={styles.fieldSectionLabel}>Fornecedor <span className={styles.req}>*</span></span>
-          <input
-            className={styles.fornecedorInput}
-            type="text"
-            placeholder="Nome do fornecedor"
-            value={fornecedor}
-            maxLength={255}
-            onChange={e => setFornecedor(e.target.value)}
-            required
+          <ItemComposer
+            value={formItem}
+            onChange={changeFormItem}
+            onConfirm={confirmarItem}
+            onCancelEdit={cancelarEdicao}
+            editing={editIndex !== null ? editIndex + 1 : 0}
           />
-        </div>
 
-        {/* ── Descrição do pedido ── */}
-        <div className={styles.fieldSection}>
-          <span className={styles.fieldSectionLabel}>Descrição do pedido</span>
-          <textarea
-            className={styles.descricaoInput}
-            rows={2}
-            placeholder="Observações gerais sobre este pedido (opcional)"
-            value={descricao}
-            maxLength={2000}
-            onChange={e => setDescricao(e.target.value)}
-          />
-        </div>
-
-        {/* ── Barra "+ Adicionar item" ── */}
-        <div className={styles.itemsBar}>
-          <Button
-            variant="link"
-            className={styles.addLink}
-            onClick={abrirNovoItem}
-            disabled={!!formItem}
-          >
-            <IconPlus /> Adicionar item
-          </Button>
-        </div>
-
-        {/* ── Tabela de itens ── */}
-        <div className={styles.tableWrap}>
-          <table className={styles.table}>
-            <thead>
-              <tr>
-                <th className={styles.thNum}>Nº</th>
-                <th className={styles.thProd}>Produto</th>
-                <th className={styles.thCode}>Cód. Seven</th>
-                <th className={styles.thCode}>Cód. Peon</th>
-                <th className={styles.thQty}>Quantidade</th>
-                <th className={styles.thUnit}>Unidade</th>
-                <th className={styles.thAct}></th>
-              </tr>
-            </thead>
-            <tbody>
-
-              {/* Linha de adição/edição */}
-              {formItem && (
-                <ItemFormRow
-                  value={formItem}
-                  onChange={changeFormItem}
-                  onConfirm={confirmarItem}
-                  onCancel={() => setFormItem(null)}
-                  isEditing={formItem._editIndex !== undefined}
-                />
-              )}
-
-              {/* Itens existentes */}
+          {items.length > 0 ? (
+            <ol className={styles.itemList}>
               {items.map((item, i) => (
-                <ItemRow
-                  key={i}
+                <ItemLinha
+                  key={item.uid ?? i}
                   item={item}
                   index={i}
-                  onEdit={abrirEdicao}
+                  editando={editIndex === i}
+                  onEdit={editarItem}
                   onRemove={removerItem}
                 />
               ))}
+            </ol>
+          ) : (
+            <p className={styles.itemsEmpty}>Nenhum item adicionado.</p>
+          )}
+        </section>
 
-              {/* Estado vazio */}
-              {items.length === 0 && !formItem && (
-                <tr>
-                  <td colSpan={7} className={styles.emptyCell}>
-                    Nenhum item adicionado. Clique em <strong>Adicionar item</strong> para começar.
-                  </td>
-                </tr>
+        <div className={styles.aside}>
+          <section className={styles.slip} aria-labelledby="sec-pedido">
+            <h2 id="sec-pedido" className={styles.panelTitle}>Dados do pedido</h2>
+
+            <div className={styles.field}>
+              <span id="lbl-almox" className={styles.label}>
+                Almoxarifado de destino <span className={styles.req} aria-hidden="true">*</span>
+              </span>
+
+              {!almoxCarregado && <p className={styles.hint} role="status">Carregando seus almoxarifados…</p>}
+
+              {almoxCarregado && almoxarifados.length === 0 && !erro && (
+                <p className={styles.hint}>
+                  Você não está vinculado a nenhum almoxarifado ativo. Peça a um administrador para liberar o acesso.
+                </p>
               )}
 
-            </tbody>
-            <tfoot>
-              <tr>
-                <td colSpan={4} className={styles.tfootLeft}>
-                  {items.length} {items.length === 1 ? 'item' : 'itens'}
-                </td>
-                <td colSpan={3} />
-              </tr>
-            </tfoot>
-          </table>
-        </div>
+              {almoxarifados.length === 1 && (
+                <p className={styles.almoxFixo}>
+                  <IconPin />
+                  <span className={styles.almoxName}>{almoxarifados[0].name}</span>
+                  <span className={styles.almoxCode}>{almoxarifados[0].code}</span>
+                </p>
+              )}
 
-        {/* ── Erro de API ── */}
-        {erro && (
-          <div className={styles.erroBox}>
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-              <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
-            </svg>
-            {erro}
-          </div>
-        )}
+              {almoxarifados.length > 1 && almoxarifados.length <= 5 && (
+                <div className={styles.almoxList} role="radiogroup" aria-labelledby="lbl-almox">
+                  {almoxarifados.map(a => {
+                    const ativo = almoxarifadoId === a.id
+                    return (
+                      <label key={a.id} className={`${styles.almoxOption} ${ativo ? styles.almoxOptionActive : ''}`}>
+                        <input
+                          type="radio" name="almox" value={a.id}
+                          checked={ativo}
+                          onChange={() => setAlmoxarifadoId(a.id)}
+                          className={styles.almoxInput}
+                        />
+                        <span className={styles.almoxName}>{a.name}</span>
+                        <span className={styles.almoxCode}>{a.code}</span>
+                      </label>
+                    )
+                  })}
+                </div>
+              )}
 
-        {/* ── Rodapé ── */}
-        <div className={styles.bottomBar}>
-          <Button variant="link" tone="neutral" onClick={() => setShowCancelConfirm(true)}>
-            Cancelar
-          </Button>
-          <div className={styles.submitWrap}>
-            <div className={styles.checklist}>
-              <span className={almoxarifadoId ? styles.checkOk : styles.checkPending}>
-                {almoxarifadoId ? '✓' : '○'} Almoxarifado
-              </span>
-              <span className={fornecedor.trim() ? styles.checkOk : styles.checkPending}>
-                {fornecedor.trim() ? '✓ Fornecedor' : '○ Fornecedor'}
-              </span>
-              <span className={items.length > 0 ? styles.checkOk : styles.checkPending}>
-                {items.length > 0
-                  ? `✓ ${items.length} ${items.length === 1 ? 'item' : 'itens'}`
-                  : '○ Adicionar itens'}
-              </span>
+              {almoxarifados.length > 5 && (
+                <Select
+                  value={almoxarifadoId}
+                  onChange={setAlmoxarifadoId}
+                  ariaLabelledby="lbl-almox"
+                  placeholder="Escolha o almoxarifado"
+                  options={almoxarifados.map(a => ({ value: a.id, label: a.name, hint: a.code }))}
+                />
+              )}
             </div>
-            <Button
-              type="submit"
-              disabled={!almoxarifadoId || !fornecedor.trim() || items.length === 0}
-              loading={enviando}
-            >
-              Avançar
-            </Button>
-          </div>
-        </div>
 
+            <div className={styles.field}>
+              <label htmlFor="fornecedor" className={styles.label}>
+                Fornecedor <span className={styles.req} aria-hidden="true">*</span>
+              </label>
+              <input
+                id="fornecedor"
+                name="fornecedor"
+                className={styles.input}
+                type="text"
+                placeholder="Razão social ou nome fantasia"
+                value={fornecedor}
+                maxLength={255}
+                autoComplete="organization"
+                onChange={e => setFornecedor(e.target.value)}
+                required
+              />
+            </div>
+
+            <div className={styles.field}>
+              <label htmlFor="descricao" className={styles.label}>
+                Observações <span className={styles.optional}>opcional</span>
+              </label>
+              <textarea
+                id="descricao"
+                name="descricao"
+                className={`${styles.input} ${styles.textarea}`}
+                rows={3}
+                placeholder="Prazo, motivo ou detalhes da compra"
+                value={descricao}
+                maxLength={2000}
+                onChange={e => setDescricao(e.target.value)}
+              />
+            </div>
+          </section>
+
+          <section className={styles.sendBox} aria-label="Enviar solicitação">
+            {erro && (
+              <div className={styles.erroBox} role="alert">{erro}</div>
+            )}
+
+            <ul className={styles.checklist}>
+              {pendencias.map(p => (
+                <li key={p.id} className={p.ok ? styles.checkOk : styles.checkPending}>
+                  <span className={styles.checkMark} aria-hidden="true">{p.ok && <IconCheck />}</span>
+                  <span>{p.label}</span>
+                  <span className="sr-only">{p.ok ? '(preenchido)' : '(pendente)'}</span>
+                </li>
+              ))}
+            </ul>
+
+            <Button type="submit" disabled={!podeEnviar} loading={enviando} className={styles.submitBtn}>
+              Enviar solicitação
+            </Button>
+            <button type="button" className={styles.cancelLink} onClick={() => setShowCancelConfirm(true)}>
+              Sair sem enviar
+            </button>
+          </section>
+        </div>
       </form>
 
       <ConfirmModal
         open={showCancelConfirm}
-        title="Cancelar solicitação?"
-        message="Você pode salvar os dados preenchidos como rascunho e continuar depois (disponível por 24 horas), ou descartar tudo definitivamente."
+        title="Sair sem enviar?"
+        message="Você pode salvar o que preencheu como rascunho e continuar depois (fica disponível por 24 horas), ou descartar tudo."
         cancelLabel="Continuar editando"
         extraLabel="Descartar tudo"
-        confirmLabel="Salvar como rascunho"
+        confirmLabel="Salvar rascunho e sair"
         onCancel={() => setShowCancelConfirm(false)}
         onExtra={descartarSolicitacao}
         onConfirm={salvarComoRascunhoESair}
@@ -534,10 +561,10 @@ export default function SolicitacaoForm() {
 
       <ConfirmModal
         open={showSubmitConfirm}
-        title="Confirmar solicitação de compra?"
-        message={`Você está enviando ${items.length} ${items.length === 1 ? 'item' : 'itens'} para o fornecedor "${fornecedor.trim()}". Após confirmar, a solicitação será registrada.`}
-        confirmLabel="Confirmar envio"
-        cancelLabel="Voltar"
+        title="Enviar solicitação?"
+        message={`${contarItens(items.length)} do fornecedor "${fornecedor.trim()}"${almoxEscolhido ? ` para ${almoxEscolhido.name}` : ''}. Depois de enviada, a solicitação segue para cotação.`}
+        confirmLabel="Enviar solicitação"
+        cancelLabel="Revisar"
         loading={enviando}
         onConfirm={confirmarEnvio}
         onCancel={() => setShowSubmitConfirm(false)}

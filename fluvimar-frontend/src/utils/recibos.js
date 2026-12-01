@@ -216,7 +216,7 @@ export async function imprimirRecibo(recibo, empresa) {
     text-transform: uppercase;
   }
 
-  .recibo { border: 1.5px solid #222; }
+  .recibo { border: 1.5px solid #000; }
 
   /* Cabeçalho: logo + título + nº */
   .cab {
@@ -224,7 +224,7 @@ export async function imprimirRecibo(recibo, empresa) {
     align-items: center;
     justify-content: space-between;
     padding: 7px 13px 6px;
-    border-bottom: 1px solid #222;
+    border-bottom: 1px solid #000;
   }
   .cab-esq { display: flex; flex-direction: column; gap: 1px; }
   .logo { height: 26px; }
@@ -240,13 +240,13 @@ export async function imprimirRecibo(recibo, empresa) {
   .emitente { padding: 6px 13px 5px; }
   .campo   { display: flex; align-items: baseline; gap: 5px; margin-bottom: 6px; }
   .lbl     { font-weight: 700; white-space: nowrap; min-width: 118px; font-size: 10.5px; flex-shrink: 0; }
-  .val     { flex: 1; border-bottom: 1px solid #555; padding-bottom: 1px; font-size: 11.5px; min-height: 1em; }
+  .val     { flex: 1; border-bottom: 1px solid #000; padding-bottom: 1px; font-size: 11.5px; min-height: 1em; }
   .inline  { display: flex; align-items: baseline; gap: 4px; margin-left: 8px; flex-shrink: 0; }
   .lbl-sm  { font-weight: 700; font-size: 10.5px; white-space: nowrap; }
-  .val-sm  { border-bottom: 1px solid #555; padding-bottom: 1px; font-size: 11.5px; }
+  .val-sm  { border-bottom: 1px solid #000; padding-bottom: 1px; font-size: 11.5px; }
 
   /* Separador */
-  .sep { border: none; border-top: 1px dashed #666; margin: 6px 0 0; }
+  .sep { border: none; border-top: 1px dashed #000; margin: 6px 0 0; }
 
   /* Rodapé */
   .rodape {
@@ -254,12 +254,12 @@ export async function imprimirRecibo(recibo, empresa) {
     justify-content: space-between;
     align-items: flex-end;
     padding: 8px 13px 10px;
-    border-top: 1px solid #e0e0e0;
+    border-top: 1px solid #000;
     margin-top: 5px;
   }
   .rod-data { font-size: 11px; }
   .ass      { text-align: center; }
-  .ass-linha { width: 170px; border-top: 1px solid #333; margin-bottom: 3px; }
+  .ass-linha { width: 170px; border-top: 1px solid #000; margin-bottom: 3px; }
   .ass-label { font-size: 9.5px; color: #555; }
 </style>
 </head>

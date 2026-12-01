@@ -7,9 +7,9 @@
 }
 
 body {
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  background-color: #f0f2f8;
-  color: #111827;
+  font-family: var(--font-body);
+  background-color: var(--fv-canvas);
+  color: var(--fv-ink);
   min-height: 100vh;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -17,11 +17,25 @@ body {
   line-height: 1.5;
 }
 
-main {
-  padding: 2rem 1.5rem;
+.app-shell {
+  display: flex;
+  min-height: 100vh;
 }
 
-/* ── Acessibilidade: indicadores de foco ── */
+.app-main {
+  flex: 1;
+  min-width: 0;
+  padding: 2rem 2.25rem 2.5rem;
+}
+
+.app-main--flush { padding: 0; }
+
+@media (max-width: 860px) {
+  .app-shell { flex-direction: column; }
+  .app-main { padding: 1.25rem 1rem 2rem; }
+  .app-main--flush { padding: 0; }
+}
+
 :focus { outline: none; }
 :focus-visible {
   outline: 2px solid var(--color-primary);
@@ -29,5 +43,26 @@ main {
   border-radius: 3px;
 }
 
-/* ── Contraste: subtítulos ── */
-.subtitle { color: #6b7280; }
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+.subtitle { color: var(--fv-muted); }
+
+.app-carregando {
+  padding: 3rem 1rem;
+  color: var(--fv-muted);
+  text-align: center;
+}

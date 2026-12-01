@@ -1,0 +1,26 @@
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.85rem;
+  font-weight: 550;
+  color: var(--fv-ink);
+  white-space: nowrap;
+}
+.status::before {
+  content: '';
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  background: var(--status-color);
+  flex-shrink: 0;
+}
+
+.lg {
+  padding: 0.3rem 0.7rem 0.3rem 0.6rem;
+  border: 1px solid color-mix(in srgb, var(--status-color) 35%, white);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--status-color) 9%, white);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
