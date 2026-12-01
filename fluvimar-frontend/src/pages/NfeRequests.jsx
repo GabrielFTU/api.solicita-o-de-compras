@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useLocation, useNavigate, Navigate } from 'react-router-dom'
 import api from '../api/api'
+import fetchAll from '../api/fetchAll'
 import { useAuth } from '../context/AuthContext'
 import { hasPerm, PERMS } from '../utils/permissions'
 import RecusarNfeModal from '../components/RecusarNfeModal'
@@ -125,8 +126,8 @@ export default function NfeRequests() {
 
   function carregar() {
     setLoading(true)
-    api.get('/api/nfe-requests', { params: { status: tab || undefined, page: 1, pageSize: 200 } })
-      .then(res => setItens(res.data.items ?? res.data))
+    fetchAll('/api/nfe-requests', { status: tab || undefined })
+      .then(setItens)
       .catch(() => setErro('Erro ao carregar solicitações de NFE.'))
       .finally(() => setLoading(false))
   }

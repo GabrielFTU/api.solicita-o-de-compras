@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams, Navigate } from 'react-router-dom'
 import api from '../api/api'
+import fetchAll from '../api/fetchAll'
 import { useAuth } from '../context/AuthContext'
 import { hasPerm, PERMS } from '../utils/permissions'
 import Button from '../components/Button'
@@ -46,8 +47,8 @@ export default function NfeRequestForm() {
   }, [isEditing])
 
   useEffect(() => {
-    api.get('/api/purchase-requests', { params: { page: 1, pageSize: 200 } })
-      .then(res => setPedidos(res.data.items ?? res.data))
+    fetchAll('/api/purchase-requests')
+      .then(setPedidos)
       .catch(() => {})
   }, [])
 

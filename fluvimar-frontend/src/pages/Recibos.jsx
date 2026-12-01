@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useLocation, useNavigate, Navigate } from 'react-router-dom'
 import api from '../api/api'
+import fetchAll from '../api/fetchAll'
 import { useAuth } from '../context/AuthContext'
 import { hasPerm, PERMS } from '../utils/permissions'
 import { formatarMoedaBR, imprimirRecibo } from '../utils/recibos'
@@ -112,10 +113,10 @@ export default function Recibos() {
 
   useEffect(() => {
     Promise.all([
-      api.get('/api/receipts', { params: { page: 1, pageSize: 200 } }),
+      fetchAll('/api/receipts'),
       api.get('/api/company-settings'),
     ])
-      .then(([rRes, eRes]) => { setRecibos(rRes.data.items ?? rRes.data); setEmpresa(eRes.data) })
+      .then(([rRes, eRes]) => { setRecibos(rRes); setEmpresa(eRes.data) })
       .catch(() => setErro('Erro ao carregar recibos.'))
       .finally(() => setLoading(false))
   }, [])

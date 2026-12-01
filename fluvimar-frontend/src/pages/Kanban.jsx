@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate } from 'react-router-dom'
-import api from '../api/api'
+import fetchAll from '../api/fetchAll'
 import { useAuth } from '../context/AuthContext'
 import { hasPerm, PERMS } from '../utils/permissions'
 import Badge from '../components/Badge'
@@ -130,10 +130,8 @@ export default function Kanban() {
     setLoading(true)
     setErro(null)
     const req = board === 'compras'
-      ? api.get('/api/purchase-requests', { params: { page: 1, pageSize: 500 } })
-          .then(res => setSolicitacoes(res.data.items ?? res.data))
-      : api.get('/api/nfe-requests', { params: { page: 1, pageSize: 500 } })
-          .then(res => setNfeItens(res.data.items ?? res.data))
+      ? fetchAll('/api/purchase-requests').then(setSolicitacoes)
+      : fetchAll('/api/nfe-requests').then(setNfeItens)
     req
       .catch(() => setErro('Erro ao carregar dados.'))
       .finally(() => setLoading(false))

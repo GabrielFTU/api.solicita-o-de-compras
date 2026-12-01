@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import api from '../api/api'
+import fetchAll from '../api/fetchAll'
 import { lerRascunho, descartarRascunho } from '../utils/rascunhoSolicitacao'
 import Button from '../components/Button'
 import Badge from '../components/Badge'
@@ -124,8 +124,8 @@ export default function SolicitacaoList() {
   }, [toast])
 
   useEffect(() => {
-    api.get('/api/purchase-requests', { params: { page: 1, pageSize: 200 } })
-      .then(res => setSolicitacoes(res.data.items ?? res.data))
+    fetchAll('/api/purchase-requests')
+      .then(setSolicitacoes)
       .catch(() => setErro('Erro ao carregar solicitações.'))
       .finally(() => setLoading(false))
   }, [])
